@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ft_irc Ağ Görselleştirici</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">42</span><div><strong>ft_irc</strong><small>ağ fonksiyon laboratuvarı</small></div></div>
+    <nav aria-label="Ana bölüm">
+      <a href="#flow">Akış</a><a href="#functions">Fonksiyonlar</a><a href="#scenarios">Senaryolar</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Görerek öğren</p>
+        <h1>Bir soketin <span>ft_irc</span> yolculuğu</h1>
+        <p>Dinleme soketinden istemci kabulüne, parçalı veri akışından kapatmaya kadar her adımdaki fd, buffer ve fonksiyon değişimini incele.</p>
+      </div>
+      <div class="hero-badge"><strong>1</strong><span>poll döngüsü</span><b>n</b><span>istemci fd</span></div>
+    </section>
+
+    <section id="flow" class="panel">
+      <div class="section-heading">
+        <div><p class="eyebrow">Canlı simülasyon</p><h2>Ağ akışını adım adım izle</h2></div>
+        <div class="controls">
+          <button id="playBtn" class="primary">Oynat</button>
+          <button id="stepBtn">Sonraki adım</button>
+          <button id="resetBtn">Sıfırla</button>
+        </div>
+      </div>
+
+      <div class="flow-grid">
+        <div class="diagram" aria-label="Sunucu ve istemci akış diyagramı">
+          <div class="node server"><span>SERVER</span><strong id="serverState">Hazırlanıyor</strong><code id="listenFd">listen_fd = ?</code></div>
+          <div class="pipe"><div class="packet" id="packet">TCP</div></div>
+          <div class="node listen"><span>LISTEN FD</span><strong id="listenState">Kapalı</strong><code>fd = 3</code></div>
+          <div class="pipe poll-pipe"><div class="packet" id="pollPacket">POLL</div></div>
+          <div class="node clients"><span>İSTEMCİLER</span><div id="clientNodes"><em>Henüz bağlantı yok</em></div></div>
+        </div>
+
+        <aside class="event-panel">
+          <div class="event-index"><span id="stepNumber">00</span><small>/ 12</small></div>
+          <p id="eventCategory" class="eyebrow">Başlangıç</p>
+          <h3 id="eventTitle">Sıfırdan başla</h3>
+          <code id="eventCode">Server server(port, password);</code>
+          <p id="eventText">Akışı başlat veya sonraki adımla ilerle.</p>
+          <div class="event-source"><span>Proje bağlantısı</span><strong id="eventSource">main.cpp / Server::Server</strong></div>
+        </aside>
+      </div>
+      <div class="timeline" id="timeline" aria-label="Akış zaman çizelgesi"></div>
+    </section>
+
+    <section id="scenarios" class="panel">
+      <div class="section-heading"><div><p class="eyebrow">ft_irc'e özel</p><h2>Görsel senaryolar</h2></div></div>
+      <div class="scenario-tabs" role="tablist">
+        <button class="active" data-scenario="line">Parçalı veri</button>
+        <button data-scenario="outbuf">outbuf / send</button>
+        <button data-scenario="register">Kayıt</button>
+      </div>
+      <div id="scenarioView" class="scenario-view"></div>
+    </section>
+
+    <section id="functions" class="panel">
+      <div class="section-heading">
+        <div><p class="eyebrow">İzin verilen fonksiyonlar</p><h2>Fonksiyon ansiklopedisi</h2></div>
+        <div class="search-wrap"><input id="functionSearch" type="search" placeholder="Fonksiyon ara: recv, poll..."><span id="functionCount"></span></div>
+      </div>
+      <div id="categoryFilters" class="filters"></div>
+      <div id="functionGrid" class="function-grid"></div>
+    </section>
+  </main>
+
+  <footer><span>ft_irc Görselleştirici</span><span>Veri kaynağı: <code>visualizer/data.js</code></span></footer>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

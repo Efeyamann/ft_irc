@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><title>ft_irc Veri Kontrolü</title><style>body{font-family:system-ui;background:#08110f;color:#eaf3f0;padding:24px}.ok{color:#65d6b5}.bad{color:#ef8275}li{margin:8px}</style></head>
+<body>
+  <h1>Fonksiyon veri kontrolü</h1>
+  <ul id="results"></ul>
+  <script src="data.js"></script>
+  <script>
+    const required=["socket","close","setsockopt","getsockname","bind","connect","listen","accept","getprotobyname","gethostbyname","getaddrinfo","freeaddrinfo","htons","htonl","ntohs","ntohl","inet_addr","inet_ntoa","inet_ntop","send","recv","signal","sigaction","sigemptyset","sigfillset","sigaddset","sigdelset","sigismember","lseek","fstat","fcntl","poll","select-equivalent"];
+    const data=window.FT_IRC_FUNCTIONS||[];
+    const results=document.getElementById("results");
+    function add(ok,text){const li=document.createElement("li");li.className=ok?"ok":"bad";li.textContent=(ok?"GEÇTİ ":"HATA ")+text;results.appendChild(li);}
+    add(data.length>0,"fonksiyon verisi yüklenmeli");
+    required.forEach(name=>add(data.some(f=>f.name===name),`${name} kartı mevcut`));
+    data.forEach(f=>{
+      ["name","category","usage","signature","purpose","returns","context","caution","example","source","man"].forEach(k=>add(Boolean(f[k]),`${f.name||"?"}: ${k} alanı dolu`));
+      add(["sık","nadir","yok"].includes(f.usage),`${f.name}: kullanım etiketi sık/nadir/yok`);
+      add(/man (2|3)/.test(f.man),`${f.name}: man sayfası referansı`);
+    });
+  </script>
+</body>
+</html>

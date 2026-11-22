@@ -316,7 +316,7 @@ static int createListenSocket(int port)
 	addr.sin_port = htons(port);
 
 	if (bind(listen_fd, (sockaddr *)&addr, sizeof(addr)) < 0
-		|| listen(listen_fd, SOMAXCONN) < 0)
+		|| listen(listen_fd, SOMAXCONN) < 0) ///somaxxconnn --> max kuyruk
 	{
 		close(listen_fd);
 		return -1;
@@ -432,7 +432,7 @@ static bool parseArgs(int argc, char **argv, int &port, std::string &password)
 {
 	if (argc != 3)
 	{
-		std::cout << "usage: ./irc_core <port> <password>" << std::endl;
+		std::cout << "usage: ./irc_core <port> <password>" << std::endl; //port şifre 
 		return false;
 	}
 	std::string port_str = argv[1];
@@ -454,10 +454,10 @@ static bool parseArgs(int argc, char **argv, int &port, std::string &password)
 
 static void setupSignals()
 {
-	std::signal(SIGINT, handleSignal);
-	std::signal(SIGTERM, handleSignal);
-	std::signal(SIGQUIT, handleSignal);
-	std::signal(SIGPIPE, SIG_IGN);
+	std::signal(SIGINT, handleSignal); ///to stop  ----> gracefull değil 
+	std::signal(SIGTERM, handleSignal); //to stop ---> standart durdurur
+	std::signal(SIGQUIT, handleSignal); ///
+	std::signal(SIGPIPE, SIG_IGN); //istemci aniden kopar, ardından kernel sahipsiz bir soklete yazılmasına ya da okunmasına izin veermez, be işleme sigpipe atar, //sigpipe gelirse sigignore //
 }
 
 static void handleClientEvent(const pollfd &pfd, const std::string &password,

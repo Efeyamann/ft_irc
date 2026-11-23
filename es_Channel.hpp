@@ -3,7 +3,7 @@
 
 #include <set>
 #include <string>
-#include "Client.hpp"
+#include "rak_Client.hpp"
 
 class Channel
 {

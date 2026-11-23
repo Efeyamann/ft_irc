@@ -129,6 +129,8 @@ void Server::cmdNick(Client& c, const Params& p)
 		this->tryRegister(c);
 		return;
 	}
+	if (c.nick == p[0])
+		return;
 	this->broadcastNickChange(c, p[0]);
 	c.nick = p[0];
 }

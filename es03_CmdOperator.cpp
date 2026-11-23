@@ -1,6 +1,7 @@
 #include "rak01_Server.hpp"
 #include <cctype>
 #include <cstdlib>
+#include <sstream>
 
 // ---------------------------------------------------------------- operator utilities
 
@@ -224,6 +225,11 @@ bool Server::applyModeKey(Client& c, Channel* ch, bool adding, const Params& p,
 			this->reply(c, "461", "MODE :Not enough parameters");
 			return (false);
 		}
+		if (p[arg].find_first_of(" ,\t\r\n") != std::string::npos)
+		{
+			arg++;
+			return (false);
+		}
 		ch->key = p[arg];
 		outParam = ch->key;
 		arg++;
@@ -240,6 +246,7 @@ bool Server::applyModeLimit(Client& c, Channel* ch, bool adding, const Params& p
 	size_t& arg, std::string& outParam)
 {
 	size_t limit;
+	std::ostringstream oss;
 
 	if (adding == false)
 	{
@@ -257,7 +264,8 @@ bool Server::applyModeLimit(Client& c, Channel* ch, bool adding, const Params& p
 		return (false);
 	}
 	ch->limit = limit;
-	outParam = p[arg];
+	oss << limit;
+	outParam = oss.str();
 	arg++;
 	return (true);
 }

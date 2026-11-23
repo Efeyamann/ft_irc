@@ -1,4 +1,4 @@
-#include "rak_Server.hpp"
+#include "rak01_Server.hpp"
 #include <cctype>
 
 // ---------------------------------------------------------------- line parsing
@@ -95,7 +95,7 @@ bool Server::dispatchRegistrationCommand(Client& c, const std::string& cmd, cons
 	return (true);
 }
 
-// forwards post-registration commands to the channel/operator handlers in es_Commands.cpp
+// forwards post-registration commands to the channel/operator handlers in es02_CmdChannel.cpp and es03_CmdOperator.cpp
 void Server::dispatchChannelCommand(Client& c, const std::string& cmd, const Params& p)
 {
 	if (cmd == "JOIN")

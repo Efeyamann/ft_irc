@@ -1,9 +1,9 @@
-#ifndef ES_CHANNEL_HPP
-#define ES_CHANNEL_HPP
+#ifndef ES01_CHANNEL_HPP
+#define ES01_CHANNEL_HPP
 
 #include <set>
 #include <string>
-#include "rak_Client.hpp"
+#include "rak02_Client.hpp"
 
 // represents one IRC channel, its membership/operator/invite sets, and active channel modes
 class Channel

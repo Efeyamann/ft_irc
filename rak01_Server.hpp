@@ -1,17 +1,17 @@
-#ifndef RAK_SERVER_HPP
-#define RAK_SERVER_HPP
+#ifndef RAK01_SERVER_HPP
+#define RAK01_SERVER_HPP
 
 #include <csignal>
 #include <map>
 #include <poll.h>
 #include <string>
 #include <vector>
-#include "rak_Client.hpp"
-#include "es_Channel.hpp"
+#include "rak02_Client.hpp"
+#include "es01_Channel.hpp"
 
 #define SERVER_NAME "ircserv"
 
-// defined in rak_main.cpp and flipped inside the signal handler
+// defined in rak00_main.cpp and flipped inside the signal handler
 // volatile stops the compiler from caching it in a register; sig_atomic_t makes read/write atomic
 extern volatile sig_atomic_t g_stop;
 
@@ -34,7 +34,7 @@ class Server
 		Server(const Server& other);
 		Server& operator=(const Server& other);
 
-		// network layer (rak_Server.cpp)
+		// network layer (rak01_Server.cpp)
 		void		buildPollList(std::vector<pollfd>& fds);
 		void		handlePollEvents(const std::vector<pollfd>& fds);
 		void		handleClientEvent(const pollfd& pfd);
@@ -43,18 +43,18 @@ class Server
 		void		writeClient(Client& c);
 		void		removeClosedClients(void);
 
-		// command parsing & routing (rak_Execute.cpp)
+		// command parsing & routing (rak03_Execute.cpp)
 		bool		dispatchRegistrationCommand(Client& c, const std::string& cmd, const Params& p);
 		void		dispatchChannelCommand(Client& c, const std::string& cmd, const Params& p);
 		void		execute(Client& c, const std::string& line);
 
-		// session lifecycle (rak_Session.cpp)
+		// session lifecycle (rak04_Session.cpp)
 		void		reply(Client& c, const std::string& code, const std::string& text);
 		Client*		findClient(const std::string& nick);
 		void		tryRegister(Client& c);
 		void		quit(Client& c, const std::string& reason);
 
-		// registration & connection commands (es_CmdAuth.cpp)
+		// registration & connection commands (es00_CmdAuth.cpp)
 		void		broadcastNickChange(Client& c, const std::string& newNick);
 		void		cmdPass(Client& c, const Params& p);
 		void		cmdNick(Client& c, const Params& p);
@@ -64,7 +64,7 @@ class Server
 		void		cmdPong(Client& c, const Params& p);
 		void		cmdQuit(Client& c, const Params& p);
 
-		// channel lifecycle & messaging commands (es_CmdChannel.cpp)
+		// channel lifecycle & messaging commands (es02_CmdChannel.cpp)
 		Channel*	findChannel(const std::string& name);
 		Channel*	createChannel(Client& creator, const std::string& name);
 		void		deleteIfEmpty(Channel* ch);
@@ -82,7 +82,7 @@ class Server
 		void		cmdNotice(Client& c, const Params& p);
 		void		cmdWho(Client& c, const Params& p);
 
-		// operator moderation & mode commands (es_CmdOperator.cpp)
+		// operator moderation & mode commands (es03_CmdOperator.cpp)
 		bool		kickSingleTarget(Client& op, Channel* ch, const std::string& nick,
 						const std::string& reason);
 		void		handleUserMode(Client& c, const Params& p);

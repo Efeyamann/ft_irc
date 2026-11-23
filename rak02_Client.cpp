@@ -1,4 +1,4 @@
-#include "rak_Client.hpp"
+#include "rak02_Client.hpp"
 
 Client::Client(int socketFd, const std::string& address)
 	: fd(socketFd), host(address), passOk(false), registered(false), closing(false)

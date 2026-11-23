@@ -3,9 +3,10 @@ NAME		= ircserv
 CXX			= c++
 CXXFLAGS	= -Wall -Wextra -Werror -std=c++98
 
-SRCS		= rak_main.cpp rak_Server.cpp rak_Client.cpp rak_Execute.cpp rak_Session.cpp es_CmdAuth.cpp es_CmdChannel.cpp es_CmdOperator.cpp es_Channel.cpp
+SRCS		= rak00_main.cpp rak01_Server.cpp rak02_Client.cpp rak03_Execute.cpp rak04_Session.cpp \
+			  es00_CmdAuth.cpp es01_Channel.cpp es02_CmdChannel.cpp es03_CmdOperator.cpp
 OBJS		= $(SRCS:.cpp=.o)
-HEADERS		= rak_Server.hpp rak_Client.hpp es_Channel.hpp
+HEADERS		= rak01_Server.hpp rak02_Client.hpp es01_Channel.hpp
 
 all: $(NAME)
 

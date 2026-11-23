@@ -3,9 +3,11 @@
 
 #include <string>
 
-// represents one connected TCP client and its IRC session state
+// represents one connected TCP client and its user-space IRC session state
+// each accepted socket lives in kernel space (VFS abstraction with kernel receive and send buffers);
+// inbuf and outbuf are the matching user-space buffers owned by our process
 // commands never call send() directly; they push replies into outbuf via queue()
-// and let Server's poll() loop flush them when POLLOUT is ready
+// and let Server's single poll() loop flush them to the kernel send buffer when POLLOUT is ready
 class Client
 {
 	private:

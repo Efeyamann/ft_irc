@@ -23,7 +23,8 @@ static size_t skipSpaces(const std::string& line, size_t i)
 	return (i);
 }
 
-// parses one IRC line: "[:prefix] COMMAND param param :trailing param with spaces"
+// parses one complete IRC line extracted from client.inbuf (after '\r\n' framing in readClient)
+// RFC 1459 format: "[:prefix] COMMAND param param :trailing param with spaces"
 // once a ':' appears after the command, the rest of the line is kept as a single parameter
 static void parseLine(const std::string& line, std::string& cmd, Params& params)
 {

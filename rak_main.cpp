@@ -6,12 +6,15 @@
 
 volatile sig_atomic_t g_stop = 0;
 
+// signal handlers run asynchronously, so only flipping a sig_atomic_t flag is safe here
 static void handleSignal(int signum)
 {
 	(void)signum;
 	g_stop = 1;
 }
 
+// SIGINT/SIGQUIT/SIGTERM trigger a clean shutdown by interrupting poll() and setting g_stop
+// SIGPIPE is ignored so writing to a client socket whose peer already disconnected returns -1 instead of killing the process
 static void setupSignals(void)
 {
 	std::signal(SIGINT, handleSignal);

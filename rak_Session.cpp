@@ -44,7 +44,8 @@ Client* Server::findClient(const std::string& nick)
 	return (NULL);
 }
 
-// called after NICK and USER; completes registration only when PASS, NICK, and USER are all set
+// called after NICK and USER; completes the IRC registration state machine once PASS, NICK, and USER are set
+// all replies are queued into user-space outbuf and flushed asynchronously via poll() + POLLOUT
 void Server::tryRegister(Client& c)
 {
 	if (c.registered == true || c.nick.empty() || c.user.empty())

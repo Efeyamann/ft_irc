@@ -17,6 +17,9 @@ extern volatile sig_atomic_t g_stop;
 
 typedef std::vector<std::string> Params;
 
+// single-threaded, non-blocking TCP/IRC server driven by one poll() event loop
+// _listenFd accepts completed TCP handshakes from the kernel accept queue;
+// each accepted client gets its own socket fd tracked in _clients
 class Server
 {
 	private:

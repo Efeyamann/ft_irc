@@ -15,7 +15,8 @@ std::string Client::prefix(void) const
 	return (this->nick + "!" + this->user + "@" + this->host);
 }
 
-// appends one IRC line with the RFC 1459 CRLF terminator to the pending send buffer
+// appends one IRC line with the RFC 1459 CRLF terminator to the user-space outbuf
+// bytes stay here until poll() signals POLLOUT and writeClient() copies them into the kernel send buffer
 void Client::queue(const std::string& msg)
 {
 	this->outbuf += msg + "\r\n";

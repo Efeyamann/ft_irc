@@ -11,6 +11,9 @@
 #define READ_SIZE 512
 #define MAX_LINE 512
 
+// creates the listening server socket in kernel space (VFS fd) and binds it to the requested TCP port
+// once listen() succeeds, the kernel maintains a SYN queue (half-open handshakes) and an accept queue
+// (completed 3-way handshakes) for incoming client connections
 Server::Server(int port, const std::string& password)
 	: _listenFd(-1), _password(password)
 {
@@ -24,11 +27,13 @@ Server::Server(int port, const std::string& password)
 	yes = 1;
 	std::memset(&addr, 0, sizeof(addr));
 	addr.sin_family = AF_INET;
+	// network byte order (big-endian) is required by the TCP/IP stack
 	addr.sin_addr.s_addr = htonl(INADDR_ANY);
 	addr.sin_port = htons(port);
 
 	// SO_REUSEADDR lets us restart immediately without waiting for TCP TIME_WAIT to expire
 	// F_SETFL + O_NONBLOCK is the only fcntl usage allowed by the 42 ft_irc subject
+	// SOMAXCONN lets the kernel size the completed-handshake accept queue up to its system limit
 	if (setsockopt(this->_listenFd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes)) < 0
 		|| fcntl(this->_listenFd, F_SETFL, O_NONBLOCK) < 0
 		|| bind(this->_listenFd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) < 0
@@ -65,6 +70,8 @@ Server::~Server(void)
 
 // rebuilt every loop turn so POLLOUT is only requested for clients that actually have data queued
 // requesting POLLOUT when outbuf is empty would make poll() wake up constantly (busy loop)
+// poll() sleeps in kernel space and wakes our process on new data/connections (POLLIN),
+// send buffer space available (POLLOUT), peer hangup (POLLHUP), or socket error (POLLERR)
 void Server::buildPollList(std::vector<pollfd>& fds)
 {
 	pollfd p;
@@ -147,6 +154,10 @@ void Server::run(void)
 	}
 }
 
+// pops one fully established TCP connection from the kernel accept queue
+// packets that fail the TCP 3-way handshake are rejected by the kernel and never reach accept()
+// the returned fd is a new client socket (separate from _listenFd) whose traffic the kernel routes
+// by matching the established 4-tuple (src_ip, src_port, dst_ip, dst_port)
 void Server::acceptClient(void)
 {
 	sockaddr_in addr;
@@ -179,6 +190,8 @@ void Server::acceptClient(void)
 	std::cout << "Client " << fd << " connected from " << inet_ntoa(addr.sin_addr) << std::endl;
 }
 
+// reads bytes from the client's kernel receive buffer into user space (buf -> client.inbuf)
+// the kernel fills the socket's receive buffer after verifying the established TCP 4-tuple
 void Server::readClient(Client& c)
 {
 	char buf[READ_SIZE];
@@ -216,6 +229,8 @@ void Server::readClient(Client& c)
 		c.inbuf.clear();	// line longer than the IRC limit: drop it
 }
 
+// copies pending bytes from user-space client.outbuf into the socket's kernel send buffer
+// the kernel then handles TCP segmentation and transmission; we erase only the n bytes accepted
 void Server::writeClient(Client& c)
 {
 	ssize_t n;

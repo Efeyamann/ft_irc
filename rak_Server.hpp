@@ -64,19 +64,40 @@ class Server
 		void		cmdPong(Client& c, const Params& p);
 		void		cmdQuit(Client& c, const Params& p);
 
-		// channel helpers & operator commands (es_Commands.cpp)
+		// channel lifecycle & messaging commands (es_CmdChannel.cpp)
 		Channel*	findChannel(const std::string& name);
+		Channel*	createChannel(Client& creator, const std::string& name);
 		void		deleteIfEmpty(Channel* ch);
+		bool		canJoinChannel(Client& c, Channel* ch, const std::string& key);
+		void		joinSingleChannel(Client& c, const std::string& name, const std::string& key);
+		void		partSingleChannel(Client& c, const std::string& name, const std::string& reason);
+		void		sendToChannel(Client& c, const std::string& target, const std::string& cmd,
+						const std::string& text, bool silent);
+		void		sendToUser(Client& c, const std::string& target, const std::string& cmd,
+						const std::string& text, bool silent);
 		void		sendMessage(Client& c, const Params& p, const std::string& cmd);
 		void		cmdJoin(Client& c, const Params& p);
 		void		cmdPart(Client& c, const Params& p);
 		void		cmdPrivmsg(Client& c, const Params& p);
 		void		cmdNotice(Client& c, const Params& p);
+		void		cmdWho(Client& c, const Params& p);
+
+		// operator moderation & mode commands (es_CmdOperator.cpp)
+		bool		kickSingleTarget(Client& op, Channel* ch, const std::string& nick,
+						const std::string& reason);
+		void		handleUserMode(Client& c, const Params& p);
+		bool		applyModeKey(Client& c, Channel* ch, bool adding, const Params& p,
+						size_t& arg, std::string& outParam);
+		bool		applyModeLimit(Client& c, Channel* ch, bool adding, const Params& p,
+						size_t& arg, std::string& outParam);
+		bool		applyModeOperator(Client& c, Channel* ch, bool adding, const Params& p,
+						size_t& arg, std::string& outParam);
+		bool		applyChannelModeChar(Client& c, Channel* ch, char mode, bool adding,
+						const Params& p, size_t& arg, std::string& outParam);
 		void		cmdKick(Client& c, const Params& p);
 		void		cmdInvite(Client& c, const Params& p);
 		void		cmdTopic(Client& c, const Params& p);
 		void		cmdMode(Client& c, const Params& p);
-		void		cmdWho(Client& c, const Params& p);
 
 	public:
 

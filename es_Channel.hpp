@@ -1,31 +1,44 @@
-#ifndef CHANNEL_HPP
-#define CHANNEL_HPP
+#ifndef ES_CHANNEL_HPP
+#define ES_CHANNEL_HPP
 
 #include <set>
 #include <string>
 #include "rak_Client.hpp"
 
+// represents one IRC channel, its membership/operator/invite sets, and active channel modes
 class Channel
 {
-public:
-	explicit Channel(const std::string &name);
+	private:
+		// channels are heap-allocated and uniquely owned by Server::_channels
+		Channel(const Channel& other);
+		Channel& operator=(const Channel& other);
 
-	std::string			name;
-	std::string			topic;
-	std::string			key;			// empty = no +k
-	size_t				limit;			// 0 = no +l
-	bool				inviteOnly;		// +i
-	bool				topicRestricted;// +t
-	std::set<Client *>	members;
-	std::set<Client *>	operators;
-	std::set<Client *>	invited;
+	public:
+		std::string			name;
+		std::string			topic;
+		std::string			key;				// empty means +k is not active
+		size_t				limit;				// 0 means +l is not active
+		bool				inviteOnly;			// +i
+		bool				topicRestricted;	// +t
+		std::set<Client*>	members;
+		std::set<Client*>	operators;
+		std::set<Client*>	invited;
 
-	bool		has(Client *c) const;
-	bool		isOp(Client *c) const;
-	void		remove(Client *c);
-	void		broadcast(const std::string &msg, Client *except = NULL);
-	std::string	namesList() const;
-	std::string	modeString() const;
+		explicit Channel(const std::string& channelName);
+		~Channel(void);
+
+		bool		has(Client* c) const;
+		bool		isOp(Client* c) const;
+		bool		isInvited(Client* c) const;
+		bool		isEmpty(void) const;
+		void		addMember(Client* c);
+		void		remove(Client* c);
+		void		invite(Client* c);
+		void		grantOp(Client* c);
+		void		revokeOp(Client* c);
+		void		broadcast(const std::string& msg, Client* except = NULL);
+		std::string	namesList(void) const;
+		std::string	modeString(void) const;
 };
 
 #endif

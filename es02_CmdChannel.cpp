@@ -16,9 +16,9 @@ static std::string toLower(std::string s)
 	return (s);
 }
 
-static Params splitList(const std::string& s, char sep)
+static std::vector<std::string> splitList(const std::string& s, char sep)
 {
-	Params out;
+	std::vector<std::string> out;
 	size_t start;
 	size_t pos;
 
@@ -137,10 +137,10 @@ void Server::joinSingleChannel(Client& c, const std::string& name, const std::st
 	this->reply(c, "366", ch->name + " :End of /NAMES list");
 }
 
-void Server::cmdJoin(Client& c, const Params& p)
+void Server::cmdJoin(Client& c, const std::vector<std::string>& p)
 {
-	Params names;
-	Params keys;
+	std::vector<std::string> names;
+	std::vector<std::string> keys;
 	std::string key;
 	size_t i;
 
@@ -189,9 +189,9 @@ void Server::partSingleChannel(Client& c, const std::string& name, const std::st
 	this->deleteIfEmpty(ch);
 }
 
-void Server::cmdPart(Client& c, const Params& p)
+void Server::cmdPart(Client& c, const std::vector<std::string>& p)
 {
-	Params names;
+	std::vector<std::string> names;
 	std::string reason;
 	size_t i;
 
@@ -251,10 +251,10 @@ void Server::sendToUser(Client& c, const std::string& target, const std::string&
 }
 
 // shared implementation for PRIVMSG and NOTICE; NOTICE suppresses all numeric error replies
-void Server::sendMessage(Client& c, const Params& p, const std::string& cmd)
+void Server::sendMessage(Client& c, const std::vector<std::string>& p, const std::string& cmd)
 {
 	bool silent;
-	Params targets;
+	std::vector<std::string> targets;
 	size_t i;
 
 	silent = (cmd == "NOTICE");
@@ -283,17 +283,17 @@ void Server::sendMessage(Client& c, const Params& p, const std::string& cmd)
 	}
 }
 
-void Server::cmdPrivmsg(Client& c, const Params& p)
+void Server::cmdPrivmsg(Client& c, const std::vector<std::string>& p)
 {
 	this->sendMessage(c, p, "PRIVMSG");
 }
 
-void Server::cmdNotice(Client& c, const Params& p)
+void Server::cmdNotice(Client& c, const std::vector<std::string>& p)
 {
 	this->sendMessage(c, p, "NOTICE");
 }
 
-void Server::cmdWho(Client& c, const Params& p)
+void Server::cmdWho(Client& c, const std::vector<std::string>& p)
 {
 	std::string mask;
 

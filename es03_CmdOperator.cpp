@@ -5,9 +5,9 @@
 
 // ---------------------------------------------------------------- operator utilities
 
-static Params splitList(const std::string& s, char sep)
+static std::vector<std::string> splitList(const std::string& s, char sep)
 {
-	Params out;
+	std::vector<std::string> out;
 	size_t start;
 	size_t pos;
 
@@ -70,11 +70,11 @@ bool Server::kickSingleTarget(Client& op, Channel* ch, const std::string& nick,
 	return (false);
 }
 
-void Server::cmdKick(Client& c, const Params& p)
+void Server::cmdKick(Client& c, const std::vector<std::string>& p)
 {
 	Channel* ch;
 	std::string reason;
-	Params nicks;
+	std::vector<std::string> nicks;
 	size_t i;
 
 	if (p.size() < 2)
@@ -114,7 +114,7 @@ void Server::cmdKick(Client& c, const Params& p)
 	}
 }
 
-void Server::cmdInvite(Client& c, const Params& p)
+void Server::cmdInvite(Client& c, const std::vector<std::string>& p)
 {
 	Client* target;
 	Channel* ch;
@@ -156,7 +156,7 @@ void Server::cmdInvite(Client& c, const Params& p)
 	target->queue(":" + c.prefix() + " INVITE " + target->nick + " :" + ch->name);
 }
 
-void Server::cmdTopic(Client& c, const Params& p)
+void Server::cmdTopic(Client& c, const std::vector<std::string>& p)
 {
 	Channel* ch;
 
@@ -196,7 +196,7 @@ void Server::cmdTopic(Client& c, const Params& p)
 // ---------------------------------------------------------------- MODE helpers & command
 
 // user modes are not used; answer self-queries cleanly so IRC clients like irssi stay happy
-void Server::handleUserMode(Client& c, const Params& p)
+void Server::handleUserMode(Client& c, const std::vector<std::string>& p)
 {
 	Client* target;
 
@@ -215,7 +215,7 @@ void Server::handleUserMode(Client& c, const Params& p)
 		this->reply(c, "221", "+");
 }
 
-bool Server::applyModeKey(Client& c, Channel* ch, bool adding, const Params& p,
+bool Server::applyModeKey(Client& c, Channel* ch, bool adding, const std::vector<std::string>& p,
 	size_t& arg, std::string& outParam)
 {
 	if (adding == true)
@@ -242,7 +242,7 @@ bool Server::applyModeKey(Client& c, Channel* ch, bool adding, const Params& p,
 	return (true);
 }
 
-bool Server::applyModeLimit(Client& c, Channel* ch, bool adding, const Params& p,
+bool Server::applyModeLimit(Client& c, Channel* ch, bool adding, const std::vector<std::string>& p,
 	size_t& arg, std::string& outParam)
 {
 	size_t limit;
@@ -270,7 +270,7 @@ bool Server::applyModeLimit(Client& c, Channel* ch, bool adding, const Params& p
 	return (true);
 }
 
-bool Server::applyModeOperator(Client& c, Channel* ch, bool adding, const Params& p,
+bool Server::applyModeOperator(Client& c, Channel* ch, bool adding, const std::vector<std::string>& p,
 	size_t& arg, std::string& outParam)
 {
 	Client* target;
@@ -297,7 +297,7 @@ bool Server::applyModeOperator(Client& c, Channel* ch, bool adding, const Params
 }
 
 bool Server::applyChannelModeChar(Client& c, Channel* ch, char mode, bool adding,
-	const Params& p, size_t& arg, std::string& outParam)
+	const std::vector<std::string>& p, size_t& arg, std::string& outParam)
 {
 	if (mode == 'i')
 	{
@@ -320,7 +320,7 @@ bool Server::applyChannelModeChar(Client& c, Channel* ch, char mode, bool adding
 	return (false);
 }
 
-void Server::cmdMode(Client& c, const Params& p)
+void Server::cmdMode(Client& c, const std::vector<std::string>& p)
 {
 	Channel* ch;
 	bool adding;

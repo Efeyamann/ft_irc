@@ -11,12 +11,10 @@
 
 #define SERVER_NAME "ircserv"
 
-// defined in rak00_main.cpp and flipped inside the signal handler
-// volatile stops the compiler from caching it in a register; sig_atomic_t makes read/write atomic
+//extern, there is a g_stop named variable in another translation unit 
+//volatile, tells the compiler dont cache g_stop in registers or optimize it any formof read write, just use memory
+//sig_atomic_t is an integer type that its read write cannot be interrupted, its usefull for signals
 extern volatile sig_atomic_t g_stop;
-
-typedef std::vector<std::string> Params;
-
 // single-threaded, non-blocking TCP/IRC server driven by one poll() event loop
 // _listenFd accepts completed TCP handshakes from the kernel accept queue;
 // each accepted client gets its own socket fd tracked in _clients
@@ -44,8 +42,8 @@ class Server
 		void		removeClosedClients(void);
 
 		// command parsing & routing (rak03_Execute.cpp)
-		bool		dispatchRegistrationCommand(Client& c, const std::string& cmd, const Params& p);
-		void		dispatchChannelCommand(Client& c, const std::string& cmd, const Params& p);
+		bool		dispatchRegistrationCommand(Client& c, const std::string& cmd, const std::vector<std::string>& p);
+		void		dispatchChannelCommand(Client& c, const std::string& cmd, const std::vector<std::string>& p);
 		void		execute(Client& c, const std::string& line);
 
 		// session lifecycle (rak04_Session.cpp)
@@ -56,13 +54,13 @@ class Server
 
 		// registration & connection commands (es00_CmdAuth.cpp)
 		void		broadcastNickChange(Client& c, const std::string& newNick);
-		void		cmdPass(Client& c, const Params& p);
-		void		cmdNick(Client& c, const Params& p);
-		void		cmdUser(Client& c, const Params& p);
-		void		cmdCap(Client& c, const Params& p);
-		void		cmdPing(Client& c, const Params& p);
-		void		cmdPong(Client& c, const Params& p);
-		void		cmdQuit(Client& c, const Params& p);
+		void		cmdPass(Client& c, const std::vector<std::string>& p);
+		void		cmdNick(Client& c, const std::vector<std::string>& p);
+		void		cmdUser(Client& c, const std::vector<std::string>& p);
+		void		cmdCap(Client& c, const std::vector<std::string>& p);
+		void		cmdPing(Client& c, const std::vector<std::string>& p);
+		void		cmdPong(Client& c, const std::vector<std::string>& p);
+		void		cmdQuit(Client& c, const std::vector<std::string>& p);
 
 		// channel lifecycle & messaging commands (es02_CmdChannel.cpp)
 		Channel*	findChannel(const std::string& name);
@@ -75,29 +73,29 @@ class Server
 						const std::string& text, bool silent);
 		void		sendToUser(Client& c, const std::string& target, const std::string& cmd,
 						const std::string& text, bool silent);
-		void		sendMessage(Client& c, const Params& p, const std::string& cmd);
-		void		cmdJoin(Client& c, const Params& p);
-		void		cmdPart(Client& c, const Params& p);
-		void		cmdPrivmsg(Client& c, const Params& p);
-		void		cmdNotice(Client& c, const Params& p);
-		void		cmdWho(Client& c, const Params& p);
+		void		sendMessage(Client& c, const std::vector<std::string>& p, const std::string& cmd);
+		void		cmdJoin(Client& c, const std::vector<std::string>& p);
+		void		cmdPart(Client& c, const std::vector<std::string>& p);
+		void		cmdPrivmsg(Client& c, const std::vector<std::string>& p);
+		void		cmdNotice(Client& c, const std::vector<std::string>& p);
+		void		cmdWho(Client& c, const std::vector<std::string>& p);
 
 		// operator moderation & mode commands (es03_CmdOperator.cpp)
 		bool		kickSingleTarget(Client& op, Channel* ch, const std::string& nick,
 						const std::string& reason);
-		void		handleUserMode(Client& c, const Params& p);
-		bool		applyModeKey(Client& c, Channel* ch, bool adding, const Params& p,
+		void		handleUserMode(Client& c, const std::vector<std::string>& p);
+		bool		applyModeKey(Client& c, Channel* ch, bool adding, const std::vector<std::string>& p,
 						size_t& arg, std::string& outParam);
-		bool		applyModeLimit(Client& c, Channel* ch, bool adding, const Params& p,
+		bool		applyModeLimit(Client& c, Channel* ch, bool adding, const std::vector<std::string>& p,
 						size_t& arg, std::string& outParam);
-		bool		applyModeOperator(Client& c, Channel* ch, bool adding, const Params& p,
+		bool		applyModeOperator(Client& c, Channel* ch, bool adding, const std::vector<std::string>& p,
 						size_t& arg, std::string& outParam);
 		bool		applyChannelModeChar(Client& c, Channel* ch, char mode, bool adding,
-						const Params& p, size_t& arg, std::string& outParam);
-		void		cmdKick(Client& c, const Params& p);
-		void		cmdInvite(Client& c, const Params& p);
-		void		cmdTopic(Client& c, const Params& p);
-		void		cmdMode(Client& c, const Params& p);
+						const std::vector<std::string>& p, size_t& arg, std::string& outParam);
+		void		cmdKick(Client& c, const std::vector<std::string>& p);
+		void		cmdInvite(Client& c, const std::vector<std::string>& p);
+		void		cmdTopic(Client& c, const std::vector<std::string>& p);
+		void		cmdMode(Client& c, const std::vector<std::string>& p);
 
 	public:
 

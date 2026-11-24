@@ -26,7 +26,7 @@ static size_t skipSpaces(const std::string& line, size_t i)
 // parses one complete IRC line extracted from client.inbuf (after '\r\n' framing in readClient)
 // RFC 1459 format: "[:prefix] COMMAND param param :trailing param with spaces"
 // once a ':' appears after the command, the rest of the line is kept as a single parameter
-static void parseLine(const std::string& line, std::string& cmd, Params& params)
+static void parseLine(const std::string& line, std::string& cmd, std::vector<std::string>& params)
 {
 	size_t i;
 	size_t end;
@@ -74,7 +74,7 @@ static bool isChannelCommand(const std::string& cmd)
 // ---------------------------------------------------------------- command routing
 
 // handles handshake and connection commands that are allowed before registration finishes
-bool Server::dispatchRegistrationCommand(Client& c, const std::string& cmd, const Params& p)
+bool Server::dispatchRegistrationCommand(Client& c, const std::string& cmd, const std::vector<std::string>& p)
 {
 	if (cmd == "PASS")
 		this->cmdPass(c, p);
@@ -96,7 +96,7 @@ bool Server::dispatchRegistrationCommand(Client& c, const std::string& cmd, cons
 }
 
 // forwards post-registration commands to the channel/operator handlers in es02_CmdChannel.cpp and es03_CmdOperator.cpp
-void Server::dispatchChannelCommand(Client& c, const std::string& cmd, const Params& p)
+void Server::dispatchChannelCommand(Client& c, const std::string& cmd, const std::vector<std::string>& p)
 {
 	if (cmd == "JOIN")
 		this->cmdJoin(c, p);
@@ -121,7 +121,7 @@ void Server::dispatchChannelCommand(Client& c, const std::string& cmd, const Par
 void Server::execute(Client& c, const std::string& line)
 {
 	std::string cmd;
-	Params params;
+	std::vector<std::string> params;
 
 	parseLine(line, cmd, params);
 	if (cmd.empty())

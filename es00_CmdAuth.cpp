@@ -81,7 +81,7 @@ void Server::broadcastNickChange(Client& c, const std::string& newNick)
 
 // ---------------------------------------------------------------- registration & connection commands
 
-void Server::cmdPass(Client& c, const Params& p)
+void Server::cmdPass(Client& c, const std::vector<std::string>& p)
 {
 	if (c.registered == true)
 	{
@@ -103,7 +103,7 @@ void Server::cmdPass(Client& c, const Params& p)
 	this->quit(c, "Bad password");
 }
 
-void Server::cmdNick(Client& c, const Params& p)
+void Server::cmdNick(Client& c, const std::vector<std::string>& p)
 {
 	Client* other;
 
@@ -135,7 +135,7 @@ void Server::cmdNick(Client& c, const Params& p)
 	c.nick = p[0];
 }
 
-void Server::cmdUser(Client& c, const Params& p)
+void Server::cmdUser(Client& c, const std::vector<std::string>& p)
 {
 	if (c.registered == true)
 	{
@@ -152,14 +152,14 @@ void Server::cmdUser(Client& c, const Params& p)
 	this->tryRegister(c);
 }
 
-void Server::cmdCap(Client& c, const Params& p)
+void Server::cmdCap(Client& c, const std::vector<std::string>& p)
 {
 	// we do not advertise IRCv3 capabilities; answering CAP LS keeps clients like irssi moving
 	if (p.empty() == false && toUpper(p[0]) == "LS")
 		c.queue(":" SERVER_NAME " CAP * LS :");
 }
 
-void Server::cmdPing(Client& c, const Params& p)
+void Server::cmdPing(Client& c, const std::vector<std::string>& p)
 {
 	if (p.empty())
 	{
@@ -169,13 +169,13 @@ void Server::cmdPing(Client& c, const Params& p)
 	c.queue(":" SERVER_NAME " PONG " SERVER_NAME " :" + p[0]);
 }
 
-void Server::cmdPong(Client& c, const Params& p)
+void Server::cmdPong(Client& c, const std::vector<std::string>& p)
 {
 	(void)c;
 	(void)p;
 }
 
-void Server::cmdQuit(Client& c, const Params& p)
+void Server::cmdQuit(Client& c, const std::vector<std::string>& p)
 {
 	std::string reason;
 

@@ -6,62 +6,62 @@
 // so error replies like 464 or ERROR reach the peer before the socket disappears
 void Server::removeClosedClients(void)
 {
-	std::map<int, Client*>::iterator it;
+	std::map<int, Client*>::iterator iter;
 
-	it = this->_clients.begin();
-	while (it != this->_clients.end())
+	iter = this->_clients.begin();
+	while (iter != this->_clients.end())
 	{
-		if (it->second->closing && it->second->outbuf.empty())
+		if (iter->second->closing && iter->second->outbuf.empty())
 		{
-			std::cout << "Client " << it->first << " disconnected" << std::endl;
-			close(it->first);
-			delete it->second;
-			this->_clients.erase(it++);
+			std::cout << "Client " << iter->first << " disconnected" << std::endl;
+			close(iter->first);
+			delete iter->second;
+			this->_clients.erase(iter++);
 		}
 		else
-			it++;
+			iter++;
 	}
 }
 
-// rebuilt every loop turn so POLLOUT is only requested for clients that actually have data queued
-// requesting POLLOUT when outbuf is empty would make poll() wake up constantly (busy loop)
-// poll() sleeps in kernel space and wakes our process on new data/connections (POLLIN),
-// send buffer space available (POLLOUT), peer hangup (POLLHUP), or socket error (POLLERR)
-void Server::buildPollList(std::vector<pollfd>& fds)
+void Server::buildPollFdQueue(std::vector<pollfd>& fds_queue)
 {
-	pollfd p;
-	std::map<int, Client*>::iterator it;
+	pollfd current;
+	std::map<int, Client*>::iterator iter;
 
-	fds.clear();
-	p.fd = this->_listenFd;
-	p.events = POLLIN;
-	p.revents = 0;
-	fds.push_back(p);
+	fds_queue.clear();
+	current.fd = this->_listenFd;
+	current.events = POLLIN; //we will prepairing the POLLIN note 
+							 //that we will give kernel before sleeping, this is for if someone in accept queue, wake us
+	current.revents = 0;     //kernel will be answer our call in our revents slot
+	fds_queue.push_back(current); //what the heck of a function name is this
 
-	it = this->_clients.begin();
-	while (it != this->_clients.end())
+	iter = this->_clients.begin();
+	while (iter != this->_clients.end())
 	{
-		p.fd = it->first;
-		p.events = POLLIN;
-		p.revents = 0;
-		if (it->second->outbuf.empty() == false)
-			p.events |= POLLOUT;
-		fds.push_back(p);
-		it++;
+		current.fd = iter->first;
+		current.revents = 0;
+		if (iter->second->outbuf.empty())
+			current.events = POLLIN; //this is for kernel receive buffer ring 
+		else
+			current.events = POLLIN | POLLOUT; //we can send our buffer's content only when
+											  //kernels send buffer is not full, this is POLLOUT
+		fds_queue.push_back(current);
+		iter++;
 	}
 }
 
 void Server::run(void)
 {
-	std::vector<pollfd> fds;
+	std::vector<pollfd> fds_queue;
 
 	while (g_stop == 0)
 	{
-		this->buildPollList(fds);
-		// the only poll() of the program; a signal interrupts it and g_stop ends the loop
-		if (poll(&fds[0], fds.size(), -1) < 0)
+		this->buildPollFdQueue(fds_queue);					//iter all the queue
+		if (poll(&fds_queue[0], fds_queue.size(), -1) < 0) //=0(timetorespond (-1)
+														   //>0 anykind	of client event
+														   //<0 anykind of signal event ->errno stted
 			continue;
-		this->handlePollEvents(fds);
+		this->handlePollEvents(fds_queue);
 		this->removeClosedClients();
 	}
 }

@@ -3,20 +3,19 @@
 #include <fcntl.h>
 #include <iostream>
 #include <netinet/in.h>
-#include <stdexcept>
 #include <sys/socket.h>
 #include <unistd.h>
 
 void Server::handleClientEvent(const pollfd& pfd)
 {
-	std::map<int, Client*>::iterator it;
+	std::map<int, Client*>::iterator iter;
 	Client* client;
 
-	it = this->_clients.find(pfd.fd);
-	if (it == this->_clients.end())
+	iter = this->_clients.find(pfd.fd);
+	if (iter == this->_clients.end())
 		return;
 
-	client = it->second;
+	client = iter->second;
 	// isolate per-client exceptions so one bad allocation cannot kill the whole server
 	try
 	{

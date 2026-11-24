@@ -31,7 +31,7 @@ class Server
 		Server& operator=(const Server& other);
 
 		// network layer
-		void		buildPollList(std::vector<pollfd>& fds);
+		void		buildPollFdQueue(std::vector<pollfd>& fds_queue);
 		void		handlePollEvents(const std::vector<pollfd>& fds);
 		void		handleClientEvent(const pollfd& pfd);
 		void		acceptClient(void);

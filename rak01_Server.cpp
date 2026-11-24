@@ -7,37 +7,55 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-// creates the listening server socket in kernel space (VFS fd) and binds it to the requested TCP port
-// once listen() succeeds, the kernel maintains a SYN queue (half-open handshakes) and an accept queue
-// (completed 3-way handshakes) for incoming client connections
 Server::Server(int port, const std::string& password)
-	: _listenFd(-1), _password(password)
 {
-	int yes;
+	int willtcptimewait;
 	sockaddr_in addr;
+	this->_listenFd = -1;
+	this->_password = password;
 
-	this->_listenFd = socket(AF_INET, SOCK_STREAM, 0);
+	this->_listenFd = socket(AF_INET, SOCK_STREAM, 0); //call kernell to create a default default IPV4, TCP.
+													   //it will return fd of it
 	if (this->_listenFd < 0)
 		throw std::runtime_error("socket failed");
 
-	yes = 1;
-	std::memset(&addr, 0, sizeof(addr));
-	addr.sin_family = AF_INET;
-	// network byte order (big-endian) is required by the TCP/IP stack
-	addr.sin_addr.s_addr = htonl(INADDR_ANY);
-	addr.sin_port = htons(port);
+	willtcptimewait = 1;
+	if (setsockopt(this->_listenFd, SOL_SOCKET, SO_REUSEADDR, &willtcptimewait, sizeof(willtcptimewait)) < 0) //we want to make this socket's 
+	{																											
+																											  //SO_REUSEADDR feature (yes) in its every level
+		close(this->_listenFd);
+		this->_listenFd = -1;
+		throw std::runtime_error("setsockopt failed");
+	}
 
-	// SO_REUSEADDR lets us restart immediately without waiting for TCP TIME_WAIT to expire
-	// F_SETFL + O_NONBLOCK is the only fcntl usage allowed by the 42 ft_irc subject
-	// SOMAXCONN lets the kernel size the completed-handshake accept queue up to its system limit
-	if (setsockopt(this->_listenFd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes)) < 0
-		|| fcntl(this->_listenFd, F_SETFL, O_NONBLOCK) < 0
-		|| bind(this->_listenFd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) < 0
-		|| listen(this->_listenFd, SOMAXCONN) < 0)
+	if (fcntl(this->_listenFd, F_SETFL, O_NONBLOCK) < 0) //filecontrol setting flags, making this socket NONBLOCK except poll
+														 //poll will sleep
 	{
 		close(this->_listenFd);
 		this->_listenFd = -1;
-		throw std::runtime_error("cannot listen on this port");
+		throw std::runtime_error("fcntl failed");
+	}
+
+	std::memset(&addr, 0, sizeof(addr));
+	addr.sin_family = AF_INET; //ipv4, layer 3, network
+	addr.sin_addr.s_addr = htonl(INADDR_ANY); //bigendian
+	addr.sin_port = htons(port);
+
+	if (bind(this->_listenFd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) < 0) //conect this socket to addr.
+	{
+		close(this->_listenFd);
+		this->_listenFd = -1;
+		throw std::runtime_error("bind failed");
+	}
+
+	if (listen(this->_listenFd, SOMAXCONN) < 0) //this socket will listen. guard yourself
+												//create the handshake queue for SYN's 
+												//transfer the ones that passed shake, 
+												//into accept queue max size of SOMAXCONN
+	{
+		close(this->_listenFd);
+		this->_listenFd = -1;
+		throw std::runtime_error("listen failed");
 	}
 	std::cout << "Listening on port " << port << std::endl;
 }

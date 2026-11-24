@@ -6,27 +6,20 @@
 
 volatile sig_atomic_t g_stop = 0;
 
-// signal handlers run asynchronously, so only flipping a sig_atomic_t flag is safe here
 static void handleSignal(int signum)
 {
 	(void)signum;
 	g_stop = 1;
 }
 
-// SIGINT/SIGQUIT/SIGTERM trigger a clean shutdown by interrupting poll() and setting g_stop
-// SIGPIPE is ignored so writing to a client socket whose peer already disconnected returns -1 instead of killing the process
-static void setupSignals(void)
+static void setupSignals(void) //when a signal arrives kernel stops us forcefully and make us bounce to handleSignal function then let us flow again
 {
-	std::signal(SIGINT, handleSignal);
-	std::signal(SIGQUIT, handleSignal);
-	std::signal(SIGTERM, handleSignal);
-	// a client vanishing mid-send must not kill the server
-	std::signal(SIGPIPE, SIG_IGN);
-}
+	std::signal(SIGINT, handleSignal); //ctrlc tohandle
+	std::signal(SIGQUIT, handleSignal); /*ctrl\ tohandle */
+	std::signal(SIGTERM, handleSignal); //15 tohandle
+	std::signal(SIGPIPE, SIG_IGN); //a broken pipe will not stop us
+} //9 is inevitable death
 
-// a port is not a physical interface; it is a software-level 16-bit identifier in the TCP header
-// that the OS uses to route packets to the right process (16 bits => 0..65535, 0 means OS picks one)
-// privileged ports (< 1024) are still valid port numbers; if non-root tries them, bind() rejects it later
 static bool isValidPort(const std::string& raw)
 {
 	size_t i;
@@ -49,8 +42,6 @@ static bool isValidPort(const std::string& raw)
 	return (true);
 }
 
-// IRC is a line-based protocol where spaces split parameters and \r\n ends a command
-// a password with whitespace would break PASS parsing and prevent clients from authenticating
 static bool isValidPassword(const std::string& password)
 {
 	size_t i;
@@ -77,12 +68,12 @@ static bool validateArgs(int argc, char **argv)
 	}
 	if (isValidPort(argv[1]) == false)
 	{
-		std::cerr << "Error: port must be a number between 1 and 65535" << std::endl;
+		std::cerr << "Error: port must be a number between 1 and 65535" << std::endl; //tcp stores ip data in 16 bit
 		return (false);
 	}
 	if (isValidPassword(argv[2]) == false)
 	{
-		std::cerr << "Error: password must be non-empty and contain no whitespace" << std::endl;
+		std::cerr << "Error: password must be non-empty and contain no whitespace" << std::endl; //we can only understand one word at a time
 		return (false);
 	}
 	return (true);
@@ -101,11 +92,7 @@ int main(int argc, char **argv)
 
 	setupSignals();
 
-	// Server constructor opens and binds the socket, and constructors cannot return error codes
-	// if setup fails or something like std::bad_alloc happens during run(), catching it here
-	// prevents a crash (std::terminate) and lets ~Server() clean up open fds and memory automatically
-	// without try/catch we would have to pass error flags around and clean up the Server manually
-	try
+	try 
 	{
 		Server server(port, password);
 		server.run();
@@ -114,7 +101,7 @@ int main(int argc, char **argv)
 	{
 		std::cerr << "Error: " << e.what() << std::endl;
 		return (1);
-	}
+	} //cannot return in constructors
 
 	std::cout << "Server stopped" << std::endl;
 	return (0);

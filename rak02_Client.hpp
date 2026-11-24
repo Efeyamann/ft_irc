@@ -3,35 +3,32 @@
 
 #include <string>
 
-// represents one connected TCP client and its user-space IRC session state
-// each accepted socket lives in kernel space (VFS abstraction with kernel receive and send buffers);
-// inbuf and outbuf are the matching user-space buffers owned by our process
-// commands never call send() directly; they push replies into outbuf via queue()
-// and let Server's single poll() loop flush them to the kernel send buffer when POLLOUT is ready
 class Client
 {
 	private:
-		// each Client represents a unique socket fd; copying it would duplicate fd ownership
-		Client(const Client& other);
-		Client& operator=(const Client& other);
+
+		Client(const Client& other); 
+		Client& operator=(const Client& other);//this drops the probability of ownership transfer to zero in orthodox ways
 
 	public:
-		int			fd;
-		std::string	host;
-		std::string	nick;
-		std::string	user;
-		std::string	realname;
-		std::string	inbuf;		// received bytes not yet ending in '\n'
-		std::string	outbuf;		// replies waiting for POLLOUT
-		bool		passOk;
-		bool		registered;
-		bool		closing;	// disconnect once outbuf is flushed
 
 		Client(int socketFd, const std::string& address);
 		~Client(void);
 
 		std::string	prefix(void) const;
 		void		queue(const std::string& msg);
+
+		int			fd;
+		std::string	host; //everyuser is a client in the end
+		std::string	nick;
+		std::string	user;
+		std::string	realname;
+		std::string	inbuf;		// fills from kernelrecievebuffer when kernelrecievebuffer 
+		std::string	outbuf;		// fills the kernelsendbuffer when kernelsendbuffer not full and itself is not empty
+		bool		passOk;
+		bool		registered;
+		bool		closing;	// disconnect once outbuf is flushed
+
 };
 
 #endif

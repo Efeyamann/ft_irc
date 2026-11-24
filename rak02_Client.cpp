@@ -1,8 +1,12 @@
 #include "rak02_Client.hpp"
 
 Client::Client(int socketFd, const std::string& address)
-	: fd(socketFd), host(address), passOk(false), registered(false), closing(false)
 {
+	this->fd = socketFd;
+	this->host = address;
+	this->passOk = false;
+	this->registered = false;
+	this->closing = false;
 }
 
 Client::~Client(void)

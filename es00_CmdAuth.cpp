@@ -17,6 +17,19 @@ static std::string toUpper(std::string s)
 	return (s);
 }
 
+static std::string toLower(std::string s)
+{
+	size_t i;
+
+	i = 0;
+	while (i < s.size())
+	{
+		s[i] = std::tolower(static_cast<unsigned char>(s[i]));
+		i++;
+	}
+	return (s);
+}
+
 static bool isSpecialNickChar(char ch)
 {
 	std::string special;
@@ -52,6 +65,44 @@ static bool isValidNick(const std::string& s)
 	return (true);
 }
 
+// IRC nicknames are case-insensitive, so lookups compare lowercased strings
+Client* Server::findClient(const std::string& nick)
+{
+	std::string key;
+	std::map<int, Client*>::iterator it;
+
+	key = toLower(nick);
+	it = this->_clients.begin();
+	while (it != this->_clients.end())
+	{
+		if (it->second->closing == false && toLower(it->second->nick) == key)
+			return (it->second);
+		it++;
+	}
+	return (NULL);
+}
+
+// called after NICK and USER; completes the IRC registration state machine once PASS, NICK, and USER are set
+// all replies are queued into user-space outbuf and flushed asynchronously via poll() + POLLOUT
+void Server::tryRegister(Client& c)
+{
+	if (c.registered == true || c.nick.empty() || c.user.empty())
+		return;
+	if (c.passOk == false)
+	{
+		this->replyToUser(c, "464", ":Password incorrect");
+		c.queue("ERROR :Closing link (password required)");
+		this->disconnectClient(c, "Bad password");
+		return;
+	}
+	c.registered = true;
+	this->replyToUser(c, "001", ":Welcome to the ft_irc network " + c.prefix());
+	this->replyToUser(c, "002", ":Your host is " SERVER_NAME ", running version 1.0");
+	this->replyToUser(c, "003", ":This server was created for the 42 ft_irc project");
+	this->replyToUser(c, "004", SERVER_NAME " 1.0 o itkol");
+	this->replyToUser(c, "422", ":MOTD File is missing");
+}
+
 // tells the user and everyone sharing a channel with them about a nick change, once each
 void Server::broadcastNickChange(Client& c, const std::string& newNick)
 {
@@ -85,12 +136,12 @@ void Server::cmdPass(Client& c, const std::vector<std::string>& p)
 {
 	if (c.registered == true)
 	{
-		this->reply(c, "462", ":You may not reregister");
+		this->replyToUser(c, "462", ":You may not reregister");
 		return;
 	}
 	if (p.empty())
 	{
-		this->reply(c, "461", "PASS :Not enough parameters");
+		this->replyToUser(c, "461", "PASS :Not enough parameters");
 		return;
 	}
 	if (p[0] == this->_password)
@@ -98,9 +149,9 @@ void Server::cmdPass(Client& c, const std::vector<std::string>& p)
 		c.passOk = true;
 		return;
 	}
-	this->reply(c, "464", ":Password incorrect");
+	this->replyToUser(c, "464", ":Password incorrect");
 	c.queue("ERROR :Closing link (password incorrect)");
-	this->quit(c, "Bad password");
+	this->disconnectClient(c, "Bad password");
 }
 
 void Server::cmdNick(Client& c, const std::vector<std::string>& p)
@@ -109,18 +160,18 @@ void Server::cmdNick(Client& c, const std::vector<std::string>& p)
 
 	if (p.empty() || p[0].empty())
 	{
-		this->reply(c, "431", ":No nickname given");
+		this->replyToUser(c, "431", ":No nickname given");
 		return;
 	}
 	if (isValidNick(p[0]) == false)
 	{
-		this->reply(c, "432", p[0] + " :Erroneous nickname");
+		this->replyToUser(c, "432", p[0] + " :Erroneous nickname");
 		return;
 	}
 	other = this->findClient(p[0]);
 	if (other != NULL && other != &c)
 	{
-		this->reply(c, "433", p[0] + " :Nickname is already in use");
+		this->replyToUser(c, "433", p[0] + " :Nickname is already in use");
 		return;
 	}
 	if (c.registered == false)
@@ -139,12 +190,12 @@ void Server::cmdUser(Client& c, const std::vector<std::string>& p)
 {
 	if (c.registered == true)
 	{
-		this->reply(c, "462", ":You may not reregister");
+		this->replyToUser(c, "462", ":You may not reregister");
 		return;
 	}
 	if (p.size() < 4 || p[0].empty())
 	{
-		this->reply(c, "461", "USER :Not enough parameters");
+		this->replyToUser(c, "461", "USER :Not enough parameters");
 		return;
 	}
 	c.user = p[0];
@@ -163,7 +214,7 @@ void Server::cmdPing(Client& c, const std::vector<std::string>& p)
 {
 	if (p.empty())
 	{
-		this->reply(c, "409", ":No origin specified");
+		this->replyToUser(c, "409", ":No origin specified");
 		return;
 	}
 	c.queue(":" SERVER_NAME " PONG " SERVER_NAME " :" + p[0]);
@@ -184,5 +235,5 @@ void Server::cmdQuit(Client& c, const std::vector<std::string>& p)
 	else
 		reason = p[0];
 	c.queue("ERROR :Closing link (" + reason + ")");
-	this->quit(c, "Quit: " + reason);
+	this->disconnectClient(c, "Quit: " + reason);
 }

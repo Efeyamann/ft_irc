@@ -57,7 +57,7 @@ bool Server::kickSingleTarget(Client& op, Channel* ch, const std::string& nick,
 	target = this->findClient(nick);
 	if (target == NULL || ch->has(target) == false)
 	{
-		this->reply(op, "441", nick + " " + ch->name + " :They aren't on that channel");
+		this->replyToUser(op, "441", nick + " " + ch->name + " :They aren't on that channel");
 		return (false);
 	}
 	ch->broadcast(":" + op.prefix() + " KICK " + ch->name + " " + target->nick + " :" + reason);
@@ -79,23 +79,23 @@ void Server::cmdKick(Client& c, const std::vector<std::string>& p)
 
 	if (p.size() < 2)
 	{
-		this->reply(c, "461", "KICK :Not enough parameters");
+		this->replyToUser(c, "461", "KICK :Not enough parameters");
 		return;
 	}
 	ch = this->findChannel(p[0]);
 	if (ch == NULL)
 	{
-		this->reply(c, "403", p[0] + " :No such channel");
+		this->replyToUser(c, "403", p[0] + " :No such channel");
 		return;
 	}
 	if (ch->has(&c) == false)
 	{
-		this->reply(c, "442", ch->name + " :You're not on that channel");
+		this->replyToUser(c, "442", ch->name + " :You're not on that channel");
 		return;
 	}
 	if (ch->isOp(&c) == false)
 	{
-		this->reply(c, "482", ch->name + " :You're not channel operator");
+		this->replyToUser(c, "482", ch->name + " :You're not channel operator");
 		return;
 	}
 
@@ -121,38 +121,38 @@ void Server::cmdInvite(Client& c, const std::vector<std::string>& p)
 
 	if (p.size() < 2)
 	{
-		this->reply(c, "461", "INVITE :Not enough parameters");
+		this->replyToUser(c, "461", "INVITE :Not enough parameters");
 		return;
 	}
 	target = this->findClient(p[0]);
 	if (target == NULL)
 	{
-		this->reply(c, "401", p[0] + " :No such nick/channel");
+		this->replyToUser(c, "401", p[0] + " :No such nick/channel");
 		return;
 	}
 	ch = this->findChannel(p[1]);
 	if (ch == NULL)
 	{
-		this->reply(c, "403", p[1] + " :No such channel");
+		this->replyToUser(c, "403", p[1] + " :No such channel");
 		return;
 	}
 	if (ch->has(&c) == false)
 	{
-		this->reply(c, "442", ch->name + " :You're not on that channel");
+		this->replyToUser(c, "442", ch->name + " :You're not on that channel");
 		return;
 	}
 	if (ch->inviteOnly == true && ch->isOp(&c) == false)
 	{
-		this->reply(c, "482", ch->name + " :You're not channel operator");
+		this->replyToUser(c, "482", ch->name + " :You're not channel operator");
 		return;
 	}
 	if (ch->has(target) == true)
 	{
-		this->reply(c, "443", target->nick + " " + ch->name + " :is already on channel");
+		this->replyToUser(c, "443", target->nick + " " + ch->name + " :is already on channel");
 		return;
 	}
 	ch->invite(target);
-	this->reply(c, "341", target->nick + " " + ch->name);
+	this->replyToUser(c, "341", target->nick + " " + ch->name);
 	target->queue(":" + c.prefix() + " INVITE " + target->nick + " :" + ch->name);
 }
 
@@ -162,31 +162,31 @@ void Server::cmdTopic(Client& c, const std::vector<std::string>& p)
 
 	if (p.empty())
 	{
-		this->reply(c, "461", "TOPIC :Not enough parameters");
+		this->replyToUser(c, "461", "TOPIC :Not enough parameters");
 		return;
 	}
 	ch = this->findChannel(p[0]);
 	if (ch == NULL)
 	{
-		this->reply(c, "403", p[0] + " :No such channel");
+		this->replyToUser(c, "403", p[0] + " :No such channel");
 		return;
 	}
 	if (ch->has(&c) == false)
 	{
-		this->reply(c, "442", ch->name + " :You're not on that channel");
+		this->replyToUser(c, "442", ch->name + " :You're not on that channel");
 		return;
 	}
 	if (p.size() == 1)
 	{
 		if (ch->topic.empty())
-			this->reply(c, "331", ch->name + " :No topic is set");
+			this->replyToUser(c, "331", ch->name + " :No topic is set");
 		else
-			this->reply(c, "332", ch->name + " :" + ch->topic);
+			this->replyToUser(c, "332", ch->name + " :" + ch->topic);
 		return;
 	}
 	if (ch->topicRestricted == true && ch->isOp(&c) == false)
 	{
-		this->reply(c, "482", ch->name + " :You're not channel operator");
+		this->replyToUser(c, "482", ch->name + " :You're not channel operator");
 		return;
 	}
 	ch->topic = p[1];
@@ -203,16 +203,16 @@ void Server::handleUserMode(Client& c, const std::vector<std::string>& p)
 	target = this->findClient(p[0]);
 	if (target == NULL)
 	{
-		this->reply(c, "401", p[0] + " :No such nick/channel");
+		this->replyToUser(c, "401", p[0] + " :No such nick/channel");
 		return;
 	}
 	if (target != &c)
 	{
-		this->reply(c, "502", ":Cannot change mode for other users");
+		this->replyToUser(c, "502", ":Cannot change mode for other users");
 		return;
 	}
 	if (p.size() == 1)
-		this->reply(c, "221", "+");
+		this->replyToUser(c, "221", "+");
 }
 
 bool Server::applyModeKey(Client& c, Channel* ch, bool adding, const std::vector<std::string>& p,
@@ -222,7 +222,7 @@ bool Server::applyModeKey(Client& c, Channel* ch, bool adding, const std::vector
 	{
 		if (arg >= p.size() || p[arg].empty())
 		{
-			this->reply(c, "461", "MODE :Not enough parameters");
+			this->replyToUser(c, "461", "MODE :Not enough parameters");
 			return (false);
 		}
 		if (p[arg].find_first_of(" ,\t\r\n") != std::string::npos)
@@ -255,7 +255,7 @@ bool Server::applyModeLimit(Client& c, Channel* ch, bool adding, const std::vect
 	}
 	if (arg >= p.size())
 	{
-		this->reply(c, "461", "MODE :Not enough parameters");
+		this->replyToUser(c, "461", "MODE :Not enough parameters");
 		return (false);
 	}
 	if (parsePositiveLimit(p[arg], limit) == false)
@@ -277,13 +277,13 @@ bool Server::applyModeOperator(Client& c, Channel* ch, bool adding, const std::v
 
 	if (arg >= p.size())
 	{
-		this->reply(c, "461", "MODE :Not enough parameters");
+		this->replyToUser(c, "461", "MODE :Not enough parameters");
 		return (false);
 	}
 	target = this->findClient(p[arg]);
 	if (target == NULL || ch->has(target) == false)
 	{
-		this->reply(c, "441", p[arg] + " " + ch->name + " :They aren't on that channel");
+		this->replyToUser(c, "441", p[arg] + " " + ch->name + " :They aren't on that channel");
 		arg++;
 		return (false);
 	}
@@ -316,7 +316,7 @@ bool Server::applyChannelModeChar(Client& c, Channel* ch, char mode, bool adding
 	if (mode == 'o')
 		return (this->applyModeOperator(c, ch, adding, p, arg, outParam));
 
-	this->reply(c, "472", std::string(1, mode) + " :is unknown mode char to me");
+	this->replyToUser(c, "472", std::string(1, mode) + " :is unknown mode char to me");
 	return (false);
 }
 
@@ -334,7 +334,7 @@ void Server::cmdMode(Client& c, const std::vector<std::string>& p)
 
 	if (p.empty() || p[0].empty())
 	{
-		this->reply(c, "461", "MODE :Not enough parameters");
+		this->replyToUser(c, "461", "MODE :Not enough parameters");
 		return;
 	}
 	if (p[0][0] != '#' && p[0][0] != '&')
@@ -345,23 +345,23 @@ void Server::cmdMode(Client& c, const std::vector<std::string>& p)
 	ch = this->findChannel(p[0]);
 	if (ch == NULL)
 	{
-		this->reply(c, "403", p[0] + " :No such channel");
+		this->replyToUser(c, "403", p[0] + " :No such channel");
 		return;
 	}
 	if (p.size() == 1)
 	{
-		this->reply(c, "324", ch->name + " " + ch->modeString());
+		this->replyToUser(c, "324", ch->name + " " + ch->modeString());
 		return;
 	}
 	if (p[1] == "b" || p[1] == "+b")
 	{
 		// ban list query sent automatically by IRC clients on channel join
-		this->reply(c, "368", ch->name + " :End of channel ban list");
+		this->replyToUser(c, "368", ch->name + " :End of channel ban list");
 		return;
 	}
 	if (ch->isOp(&c) == false)
 	{
-		this->reply(c, "482", ch->name + " :You're not channel operator");
+		this->replyToUser(c, "482", ch->name + " :You're not channel operator");
 		return;
 	}
 

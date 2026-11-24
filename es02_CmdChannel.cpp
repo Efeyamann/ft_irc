@@ -94,17 +94,17 @@ bool Server::canJoinChannel(Client& c, Channel* ch, const std::string& key)
 {
 	if (ch->inviteOnly == true && ch->isInvited(&c) == false)
 	{
-		this->reply(c, "473", ch->name + " :Cannot join channel (+i)");
+		this->replyToUser(c, "473", ch->name + " :Cannot join channel (+i)");
 		return (false);
 	}
 	if (ch->key.empty() == false && key != ch->key)
 	{
-		this->reply(c, "475", ch->name + " :Cannot join channel (+k)");
+		this->replyToUser(c, "475", ch->name + " :Cannot join channel (+k)");
 		return (false);
 	}
 	if (ch->limit > 0 && ch->members.size() >= ch->limit)
 	{
-		this->reply(c, "471", ch->name + " :Cannot join channel (+l)");
+		this->replyToUser(c, "471", ch->name + " :Cannot join channel (+l)");
 		return (false);
 	}
 	return (true);
@@ -116,7 +116,7 @@ void Server::joinSingleChannel(Client& c, const std::string& name, const std::st
 
 	if (isValidChannelName(name) == false)
 	{
-		this->reply(c, "403", name + " :No such channel");
+		this->replyToUser(c, "403", name + " :No such channel");
 		return;
 	}
 	ch = this->findChannel(name);
@@ -132,9 +132,9 @@ void Server::joinSingleChannel(Client& c, const std::string& name, const std::st
 	ch->addMember(&c);
 	ch->broadcast(":" + c.prefix() + " JOIN " + ch->name);
 	if (ch->topic.empty() == false)
-		this->reply(c, "332", ch->name + " :" + ch->topic);
-	this->reply(c, "353", "= " + ch->name + " :" + ch->namesList());
-	this->reply(c, "366", ch->name + " :End of /NAMES list");
+		this->replyToUser(c, "332", ch->name + " :" + ch->topic);
+	this->replyToUser(c, "353", "= " + ch->name + " :" + ch->namesList());
+	this->replyToUser(c, "366", ch->name + " :End of /NAMES list");
 }
 
 void Server::cmdJoin(Client& c, const std::vector<std::string>& p)
@@ -146,7 +146,7 @@ void Server::cmdJoin(Client& c, const std::vector<std::string>& p)
 
 	if (p.empty())
 	{
-		this->reply(c, "461", "JOIN :Not enough parameters");
+		this->replyToUser(c, "461", "JOIN :Not enough parameters");
 		return;
 	}
 	names = splitList(p[0], ',');
@@ -173,12 +173,12 @@ void Server::partSingleChannel(Client& c, const std::string& name, const std::st
 	ch = this->findChannel(name);
 	if (ch == NULL)
 	{
-		this->reply(c, "403", name + " :No such channel");
+		this->replyToUser(c, "403", name + " :No such channel");
 		return;
 	}
 	if (ch->has(&c) == false)
 	{
-		this->reply(c, "442", ch->name + " :You're not on that channel");
+		this->replyToUser(c, "442", ch->name + " :You're not on that channel");
 		return;
 	}
 	msg = ":" + c.prefix() + " PART " + ch->name;
@@ -197,7 +197,7 @@ void Server::cmdPart(Client& c, const std::vector<std::string>& p)
 
 	if (p.empty())
 	{
-		this->reply(c, "461", "PART :Not enough parameters");
+		this->replyToUser(c, "461", "PART :Not enough parameters");
 		return;
 	}
 	names = splitList(p[0], ',');
@@ -223,13 +223,13 @@ void Server::sendToChannel(Client& c, const std::string& target, const std::stri
 	if (ch == NULL)
 	{
 		if (silent == false)
-			this->reply(c, "403", target + " :No such channel");
+			this->replyToUser(c, "403", target + " :No such channel");
 		return;
 	}
 	if (ch->has(&c) == false)
 	{
 		if (silent == false)
-			this->reply(c, "404", ch->name + " :Cannot send to channel");
+			this->replyToUser(c, "404", ch->name + " :Cannot send to channel");
 		return;
 	}
 	ch->broadcast(":" + c.prefix() + " " + cmd + " " + ch->name + " :" + text, &c);
@@ -244,7 +244,7 @@ void Server::sendToUser(Client& c, const std::string& target, const std::string&
 	if (dest == NULL)
 	{
 		if (silent == false)
-			this->reply(c, "401", target + " :No such nick/channel");
+			this->replyToUser(c, "401", target + " :No such nick/channel");
 		return;
 	}
 	dest->queue(":" + c.prefix() + " " + cmd + " " + dest->nick + " :" + text);
@@ -261,13 +261,13 @@ void Server::sendMessage(Client& c, const std::vector<std::string>& p, const std
 	if (p.empty())
 	{
 		if (silent == false)
-			this->reply(c, "411", ":No recipient given (" + cmd + ")");
+			this->replyToUser(c, "411", ":No recipient given (" + cmd + ")");
 		return;
 	}
 	if (p.size() < 2 || p[1].empty())
 	{
 		if (silent == false)
-			this->reply(c, "412", ":No text to send");
+			this->replyToUser(c, "412", ":No text to send");
 		return;
 	}
 
@@ -301,5 +301,5 @@ void Server::cmdWho(Client& c, const std::vector<std::string>& p)
 		mask = "*";
 	else
 		mask = p[0];
-	this->reply(c, "315", mask + " :End of WHO list");
+	this->replyToUser(c, "315", mask + " :End of WHO list");
 }

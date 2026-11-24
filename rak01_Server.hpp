@@ -15,24 +15,22 @@
 //volatile, tells the compiler dont cache g_stop in registers or optimize it any formof read write, just use memory
 //sig_atomic_t is an integer type that its read write cannot be interrupted, its usefull for signals
 extern volatile sig_atomic_t g_stop;
-// single-threaded, non-blocking TCP/IRC server driven by one poll() event loop
-// _listenFd accepts completed TCP handshakes from the kernel accept queue;
-// each accepted client gets its own socket fd tracked in _clients
+
+//threading is forbidden, we must use single poll call for every socket
+//poll is not enough, need to use NONBLOCK sockets
 class Server
 {
 	private:
 		
 		int								_listenFd;
 		std::string						_password;
-		std::map<int, Client*>			_clients;	// key: socket fd
-		std::map<std::string, Channel*>	_channels;	// key: lowercase channel name
+		std::map<int, Client*>			_clients; //better than implementing 2d arrays
+		std::map<std::string, Channel*>	_channels;
 
-		// Server owns a listening socket and heap-allocated Client/Channel objects
-		// disabling copy prevents two Server instances from double-closing fds or double-freeing memory
 		Server(const Server& other);
 		Server& operator=(const Server& other);
 
-		// network layer (rak01_Server.cpp)
+		// network layer
 		void		buildPollList(std::vector<pollfd>& fds);
 		void		handlePollEvents(const std::vector<pollfd>& fds);
 		void		handleClientEvent(const pollfd& pfd);
@@ -41,18 +39,18 @@ class Server
 		void		writeClient(Client& c);
 		void		removeClosedClients(void);
 
-		// command parsing & routing (rak03_Execute.cpp)
+		// command parsing
 		bool		dispatchRegistrationCommand(Client& c, const std::string& cmd, const std::vector<std::string>& p);
 		void		dispatchChannelCommand(Client& c, const std::string& cmd, const std::vector<std::string>& p);
 		void		execute(Client& c, const std::string& line);
 
-		// session lifecycle (rak04_Session.cpp)
-		void		reply(Client& c, const std::string& code, const std::string& text);
-		Client*		findClient(const std::string& nick);
-		void		tryRegister(Client& c);
-		void		quit(Client& c, const std::string& reason);
+		// shared server utilities (rak05_utils.cpp)
+		void		replyToUser(Client& c, const std::string& code, const std::string& text);
+		void		disconnectClient(Client& c, const std::string& reason);
 
 		// registration & connection commands (es00_CmdAuth.cpp)
+		Client*		findClient(const std::string& nick);
+		void		tryRegister(Client& c);
 		void		broadcastNickChange(Client& c, const std::string& newNick);
 		void		cmdPass(Client& c, const std::vector<std::string>& p);
 		void		cmdNick(Client& c, const std::vector<std::string>& p);
@@ -104,6 +102,9 @@ class Server
 
 		void		run(void);
 };
+
+bool	isChannelCommand(const std::string& cmd);
+void	parseLine(const std::string& line, std::string& cmd, std::vector<std::string>& params);
 
 #endif
 

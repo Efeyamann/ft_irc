@@ -13,9 +13,7 @@ Server::Server(int port, const std::string& password)
 	sockaddr_in addr;
 	this->_listenFd = -1;
 	this->_password = password;
-
-	this->_listenFd = socket(AF_INET, SOCK_STREAM, 0); //call kernell to create a default default IPV4, TCP.
-													   //it will return fd of it
+	this->_listenFd = socket(AF_INET, SOCK_STREAM, 0); //call kernell to create a default default IPV4, TCP. //it will return fd of it
 	if (this->_listenFd < 0)
 		throw std::runtime_error("socket failed");
 

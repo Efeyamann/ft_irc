@@ -27,16 +27,16 @@ class Server
 		std::map<int, Client*>			_clients; //better than implementing 2d arrays
 		std::map<std::string, Channel*>	_channels;
 
-		Server(const Server& other);
+		Server(const Server& other); //orthodox antitheft
 		Server& operator=(const Server& other);
 
 		// network layer
 		void		buildPollFdQueue(std::vector<pollfd>& fds_queue);
 		void		handlePollEvents(const std::vector<pollfd>& fds);
-		void		handleClientEvent(const pollfd& pfd);
-		void		acceptClient(void);
-		void		readClient(Client& c);
-		void		writeClient(Client& c);
+		void		handleKnownClientEvent(const pollfd& pfd);
+		void		pullFromAcceptQueue(void);
+		void		readClientRecieveBuffer(Client& c);
+		void		writeClientSendBuffer(Client& c);
 		void		removeClosedClients(void);
 
 		// command parsing

@@ -23,7 +23,7 @@ class Client
 		std::string	nick;
 		std::string	user;
 		std::string	realname;
-		std::string	inbuf;		// fills from kernelrecievebuffer when kernelrecievebuffer 
+		std::string	inbuf;		// fills from kernelrecievebuffer when kernelrecievebuffer is not empty
 		std::string	outbuf;		// fills the kernelsendbuffer when kernelsendbuffer not full and itself is not empty
 		bool		passOk;
 		bool		registered;

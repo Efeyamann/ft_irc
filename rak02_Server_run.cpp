@@ -23,11 +23,10 @@ void Server::removeClosedClients(void)
 	}
 }
 
-void Server::buildPollFdQueue(std::vector<pollfd>& fds_queue)
+void Server::buildPollFdQueue(std::vector<pollfd>& fds_queue) 
 {
 	pollfd current;
-	std::map<int, Client*>::iterator iter;
-
+	std::map<int, Client*>::iterator currentClient;
 	fds_queue.clear();
 	current.fd = this->_listenFd;
 	current.events = POLLIN; //we will prepairing the POLLIN note 
@@ -35,20 +34,18 @@ void Server::buildPollFdQueue(std::vector<pollfd>& fds_queue)
 	current.revents = 0;     //kernel will be answer our call in our revents slot
 	fds_queue.push_back(current); //what the heck of a function name is this
 
-	iter = this->_clients.begin();
-	while (iter != this->_clients.end())
+	currentClient = this->_clients.begin();
+	while (currentClient != this->_clients.end())
 	{
-		current.fd = iter->first;
+		current.fd = currentClient->first;
 		current.revents = 0;
-		if (iter->second->outbuf.empty())
-			current.events = POLLIN; //this is for kernel receive buffer ring 
-		else
-			current.events = POLLIN | POLLOUT; //we can send our buffer's content only when
-											  //kernels send buffer is not full, this is POLLOUT
+		current.events = POLLIN; // always watch kernel receive buffer for incoming data into inbuf
+		if (currentClient->second->outbuf.empty() == false)
+			current.events = POLLIN | POLLOUT; // also watch kernel send buffer only when outbuf has data to send
 		fds_queue.push_back(current);
-		iter++;
+		currentClient++;
 	}
-}
+}// events -> what we ask the kernel to watch for, revents -> what the kernel reports back to us
 
 void Server::run(void)
 {
@@ -65,3 +62,13 @@ void Server::run(void)
 		this->removeClosedClients();
 	}
 }
+// poll flag summary:
+// listening socket (_listenFd): only POLLIN is used, POLLOUT is never set (we never send() on a listening socket)
+//   - our events = POLLIN  -> wake us when kernel accept queue gets a completed 3-way handshake
+//   - kernel revents = POLLIN -> accept queue is not empty, call accept() to get a new client fd
+// client sockets:
+//   - our events = POLLIN  -> wake us when kernel receive buffer gets data or EOF
+//   - our events = POLLOUT -> only added when client.outbuf is not empty; wake us when kernel send buffer has space
+//   - kernel revents = POLLIN -> kernel receive buffer has data/EOF, call recv() into client.inbuf
+//   - kernel revents = POLLOUT -> kernel send buffer has space, call send() from client.outbuf
+// POLLERR / POLLHUP / POLLNVAL are output-only (revents): kernel ignores them in events and sets them automatically on error/hangup/invalid fd

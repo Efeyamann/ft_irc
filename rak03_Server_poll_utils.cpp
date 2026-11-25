@@ -41,7 +41,7 @@ void Server::disconnectClient(Client& client, const std::string& reason)
 
 // copies pending bytes from user-space client.outbuf into the socket's kernel send buffer
 // the kernel then handles TCP segmentation and transmission; we erase only the n bytes accepted
-void Server::writetoClientSendBuffer(Client& client)
+void Server::writeToClientSendBuffer(Client& client)
 {
 	ssize_t n;
 
@@ -58,7 +58,11 @@ void Server::writetoClientSendBuffer(Client& client)
 
 
 
-void Server::readfromClientRecieveBuffer(Client& client) //comment yaz, ufak abstractionla 512 bayt \r bmeselasi
+// pulls up to READ_SIZE (512) bytes from kernel receive buffer into user-space client.inbuf
+// TCP is a raw byte stream (no message boundaries), so we split complete IRC lines on '\n',
+// strip optional '\r' (CRLF framing), execute each full line, and keep any unfinished tail in inbuf
+// RFC 1459 caps one IRC message at 512 bytes (including \r\n); if inbuf exceeds MAX_LINE with no '\n', drop it
+void Server::readFromClientReceiveBuffer(Client& client)
 {
 	char buf[READ_SIZE];
 	ssize_t n;

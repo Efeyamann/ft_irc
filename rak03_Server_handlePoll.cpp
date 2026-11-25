@@ -6,7 +6,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-void Server::handleKnownClientEventInClientSocket(const pollfd& pfd)
+void Server::handleKnownClientEvent(const pollfd& pfd)
 {
 	std::map<int, Client*>::iterator foundClient;
 	Client* client;
@@ -27,9 +27,9 @@ void Server::handleKnownClientEventInClientSocket(const pollfd& pfd)
 	try
 	{
 		if (canReadOrClosed == true)
-			this->readClientRecieveBuffer(*client);
+			this->readFromClientReceiveBuffer(*client);
 		if (canWrite == true && client->outbuf.empty() == false)
-			this->writeClientSendBuffer(*client);
+			this->writeToClientSendBuffer(*client);
 	}
 	catch (const std::exception&)
 	{
@@ -38,7 +38,7 @@ void Server::handleKnownClientEventInClientSocket(const pollfd& pfd)
 	}
 }
 
-void Server::handleNewClientEventInServerSocket(void)  ///server socket  understanding and accepting ourselves in a IRC way #lovewins 
+void Server::pullFromAcceptQueue(void)  ///server socket  understanding and accepting ourselves in a IRC way #lovewins 
 {
 
 	Client* newClientForAcceptedCon;
@@ -85,10 +85,10 @@ void Server::handlePollEvents(const std::vector<pollfd>& fds)
 		{
 			// on listening socket: POLLIN means kernel accept queue is not empty (completed 3-way handshakes waiting)
 			if (fds[i].fd == this->_listenFd)
-				this->handleNewClientEventInServerSocket();
+				this->pullFromAcceptQueue();
 			// on client socket: POLLIN = kernel recv buffer has data, POLLOUT = kernel send buffer has space
 			else
-				this->handleKnownClientEventInClientSocket(fds[i]);
+				this->handleKnownClientEvent(fds[i]);
 		}
 		i++;
 	}

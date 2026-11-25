@@ -35,8 +35,8 @@ class Server
 		void		handlePollEvents(const std::vector<pollfd>& fds);
 		void		handleKnownClientEvent(const pollfd& pfd);
 		void		pullFromAcceptQueue(void);
-		void		readClientRecieveBuffer(Client& c);
-		void		writeClientSendBuffer(Client& c);
+		void		readFromClientReceiveBuffer(Client& c);
+		void		writeToClientSendBuffer(Client& c);
 		void		removeClosedClients(void);
 
 		// command parsing

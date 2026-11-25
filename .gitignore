@@ -1,5 +1,4 @@
 # subject materials, not part of the submission
-*.pdf
 *.tar.gz
 
 # build output

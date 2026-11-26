@@ -15,7 +15,7 @@ class Client
 		Client(int socketFd, const std::string& address);
 		~Client(void);
 
-		std::string	prefix(void) const;
+		std::string	hostmask(void) const;
 		void		queue(const std::string& msg);
 
 		int			fd;

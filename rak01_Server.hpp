@@ -19,6 +19,17 @@ typedef ChannelMap::iterator			ChannelMapIterator;
 typedef std::set<Client*>				ClientSet;
 typedef ClientSet::iterator				ClientSetIterator;
 typedef std::vector<pollfd>				PollFdQueue;
+typedef std::vector<std::string>		CommandParams;
+
+struct ModeChange
+{
+	Client&					client;
+	Channel*				channel;
+	const CommandParams&	params;
+	bool							adding;
+	size_t							paramIndex;
+	std::string						appliedParam;
+};
 
 //extern, there is a g_stop named variable in another translation unit 
 //volatile, tells the compiler dont cache g_stop in registers or optimize it any formof read write, just use memory
@@ -44,13 +55,14 @@ class Server
 		void		handlePollEvents(const PollFdQueue& fds);
 		void		handleKnownClientEvent(const pollfd& pfd);
 		void		pullFromAcceptQueue(void);
-		void		recvCallReceiveBuffer(Client& c);
-		void		sendCallSendBuffer(Client& c);
+		void		processIncomingLines(Client& client);
+		void		recvCallReceiveBuffer(Client& client);
+		void		sendCallSendBuffer(Client& client);
 		void		removeClosedClients(void);
 
 		// command parsing
-		bool		dispatchRegistrationCommand(Client& c, const std::string& cmd, const std::vector<std::string>& p);
-		void		dispatchChannelCommand(Client& c, const std::string& cmd, const std::vector<std::string>& p);
+		bool		dispatchRegistrationCommand(Client& c, const std::string& cmd, const CommandParams& p);
+		void		dispatchChannelCommand(Client& c, const std::string& cmd, const CommandParams& p);
 		void		execute(Client& c, const std::string& line);
 
 		// shared server utilities (rak05_utils.cpp)
@@ -58,51 +70,48 @@ class Server
 		void		disconnectClient(Client& c, const std::string& reason);
 
 		// registration & connection commands (es00_CmdAuth.cpp)
-		Client*		findClient(const std::string& nick);
-		void		tryRegister(Client& c);
-		void		broadcastNickChange(Client& c, const std::string& newNick);
-		void		cmdPass(Client& c, const std::vector<std::string>& p);
-		void		cmdNick(Client& c, const std::vector<std::string>& p);
-		void		cmdUser(Client& c, const std::vector<std::string>& p);
-		void		cmdCap(Client& c, const std::vector<std::string>& p);
-		void		cmdPing(Client& c, const std::vector<std::string>& p);
-		void		cmdPong(Client& c, const std::vector<std::string>& p);
-		void		cmdQuit(Client& c, const std::vector<std::string>& p);
+		Client*		findClient(const std::string& nickname);
+		void		tryRegister(Client& client);
+		void		broadcastNickChange(Client& client, const std::string& newNick);
+		void		cmdPass(Client& client, const CommandParams& params);
+		void		cmdNick(Client& client, const CommandParams& params);
+		void		cmdUser(Client& client, const CommandParams& params);
+		void		cmdCap(Client& client, const CommandParams& params);
+		void		cmdPing(Client& client, const CommandParams& params);
+		void		cmdPong(Client& client, const CommandParams& params);
+		void		cmdQuit(Client& client, const CommandParams& params);
 
 		// channel lifecycle & messaging commands (es02_CmdChannel.cpp)
-		Channel*	findChannel(const std::string& name);
-		Channel*	createChannel(Client& creator, const std::string& name);
-		void		deleteIfEmpty(Channel* ch);
-		bool		canJoinChannel(Client& c, Channel* ch, const std::string& key);
-		void		joinSingleChannel(Client& c, const std::string& name, const std::string& key);
-		void		partSingleChannel(Client& c, const std::string& name, const std::string& reason);
-		void		sendToChannel(Client& c, const std::string& target, const std::string& cmd,
-						const std::string& text, bool silent);
-		void		sendToUser(Client& c, const std::string& target, const std::string& cmd,
-						const std::string& text, bool silent);
-		void		sendMessage(Client& c, const std::vector<std::string>& p, const std::string& cmd);
-		void		cmdJoin(Client& c, const std::vector<std::string>& p);
-		void		cmdPart(Client& c, const std::vector<std::string>& p);
-		void		cmdPrivmsg(Client& c, const std::vector<std::string>& p);
-		void		cmdNotice(Client& c, const std::vector<std::string>& p);
-		void		cmdWho(Client& c, const std::vector<std::string>& p);
+		Channel*	findChannel(const std::string& channelName);
+		Channel*	createChannel(Client& creator, const std::string& channelName);
+		void		deleteIfEmpty(Channel* channel);
+		bool		canJoinChannel(Client& client, Channel* channel, const std::string& key);
+		void		joinSingleChannel(Client& client, const std::string& channelName, const std::string& key);
+		void		partSingleChannel(Client& client, const std::string& channelName, const std::string& reason);
+		void		sendToChannel(Client& sender, const std::string& channelName, const std::string& command,
+						const std::string& text, bool suppressErrors);
+		void		sendToUser(Client& sender, const std::string& targetNick, const std::string& command,
+						const std::string& text, bool suppressErrors);
+		void		sendMessage(Client& sender, const CommandParams& params, const std::string& command);
+		void		cmdJoin(Client& client, const CommandParams& params);
+		void		cmdPart(Client& client, const CommandParams& params);
+		void		cmdPrivmsg(Client& client, const CommandParams& params);
+		void		cmdNotice(Client& client, const CommandParams& params);
+		void		cmdWho(Client& client, const CommandParams& params);
 
 		// operator moderation & mode commands (es03_CmdOperator.cpp)
-		bool		kickSingleTarget(Client& op, Channel* ch, const std::string& nick,
+		bool		kickSingleTarget(Client& operatorClient, Channel* channel, const std::string& targetNick,
 						const std::string& reason);
-		void		handleUserMode(Client& c, const std::vector<std::string>& p);
-		bool		applyModeKey(Client& c, Channel* ch, bool adding, const std::vector<std::string>& p,
-						size_t& arg, std::string& outParam);
-		bool		applyModeLimit(Client& c, Channel* ch, bool adding, const std::vector<std::string>& p,
-						size_t& arg, std::string& outParam);
-		bool		applyModeOperator(Client& c, Channel* ch, bool adding, const std::vector<std::string>& p,
-						size_t& arg, std::string& outParam);
-		bool		applyChannelModeChar(Client& c, Channel* ch, char mode, bool adding,
-						const std::vector<std::string>& p, size_t& arg, std::string& outParam);
-		void		cmdKick(Client& c, const std::vector<std::string>& p);
-		void		cmdInvite(Client& c, const std::vector<std::string>& p);
-		void		cmdTopic(Client& c, const std::vector<std::string>& p);
-		void		cmdMode(Client& c, const std::vector<std::string>& p);
+		void		handleUserMode(Client& client, const CommandParams& params);
+		bool		applyModeKey(ModeChange& change);
+		bool		applyModeLimit(ModeChange& change);
+		bool		applyModeOperator(ModeChange& change);
+		bool		applyChannelModeChar(ModeChange& change, char modeFlag);
+		void		applyChannelModes(Client& client, Channel* channel, const CommandParams& params);
+		void		cmdKick(Client& client, const CommandParams& params);
+		void		cmdInvite(Client& client, const CommandParams& params);
+		void		cmdTopic(Client& client, const CommandParams& params);
+		void		cmdMode(Client& client, const CommandParams& params);
 
 	public:
 
@@ -116,7 +125,7 @@ struct Message
 {
 	std::string					prefix;
 	std::string					command;
-	std::vector<std::string>	params;
+	CommandParams	params;
 
 	bool	isValid(void) const
 	{

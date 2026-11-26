@@ -10,19 +10,19 @@ Channel::~Channel(void)
 {
 }
 
-bool Channel::has(Client* c) const
+bool Channel::has(Client* client) const
 {
-	return (this->members.count(c) != 0);
+	return (this->members.count(client) != 0);
 }
 
-bool Channel::isOp(Client* c) const
+bool Channel::isOperator(Client* client) const
 {
-	return (this->operators.count(c) != 0);
+	return (this->operators.count(client) != 0);
 }
 
-bool Channel::isInvited(Client* c) const
+bool Channel::isInvited(Client* client) const
 {
-	return (this->invited.count(c) != 0);
+	return (this->invited.count(client) != 0);
 }
 
 bool Channel::isEmpty(void) const
@@ -30,46 +30,46 @@ bool Channel::isEmpty(void) const
 	return (this->members.empty());
 }
 
-void Channel::addMember(Client* c)
+void Channel::addMember(Client* client)
 {
-	this->members.insert(c);
+	this->members.insert(client);
 	// an invitation grants a single entry; consume it once the client joins
-	this->invited.erase(c);
+	this->invited.erase(client);
 }
 
-void Channel::remove(Client* c)
+void Channel::remove(Client* client)
 {
-	this->members.erase(c);
-	this->operators.erase(c);
-	this->invited.erase(c);
+	this->members.erase(client);
+	this->operators.erase(client);
+	this->invited.erase(client);
 }
 
-void Channel::invite(Client* c)
+void Channel::invite(Client* client)
 {
-	this->invited.insert(c);
+	this->invited.insert(client);
 }
 
-void Channel::grantOp(Client* c)
+void Channel::grantOperator(Client* client)
 {
-	this->operators.insert(c);
+	this->operators.insert(client);
 }
 
-void Channel::revokeOp(Client* c)
+void Channel::revokeOperator(Client* client)
 {
-	this->operators.erase(c);
+	this->operators.erase(client);
 }
 
 // queues a message to every channel member except the optional excluded client
-void Channel::broadcast(const std::string& msg, Client* except)
+void Channel::broadcast(const std::string& message, Client* excludedClient)
 {
-	std::set<Client*>::iterator it;
+	std::set<Client*>::iterator memberIter;
 
-	it = this->members.begin();
-	while (it != this->members.end())
+	memberIter = this->members.begin();
+	while (memberIter != this->members.end())
 	{
-		if (*it != except)
-			(*it)->queue(msg);
-		it++;
+		if (*memberIter != excludedClient)
+			(*memberIter)->queue(message);
+		memberIter++;
 	}
 }
 
@@ -77,17 +77,17 @@ void Channel::broadcast(const std::string& msg, Client* except)
 std::string Channel::namesList(void) const
 {
 	std::string list;
-	std::set<Client*>::const_iterator it;
+	std::set<Client*>::const_iterator memberIter;
 
-	it = this->members.begin();
-	while (it != this->members.end())
+	memberIter = this->members.begin();
+	while (memberIter != this->members.end())
 	{
 		if (list.empty() == false)
 			list += " ";
-		if (this->isOp(*it) == true)
+		if (this->isOperator(*memberIter) == true)
 			list += "@";
-		list += (*it)->nick;
-		it++;
+		list += (*memberIter)->nick;
+		memberIter++;
 	}
 	return (list);
 }

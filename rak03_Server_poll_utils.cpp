@@ -35,7 +35,7 @@ void Server::disconnectClient(Client& clienttodrop, const std::string& reason)
 	clientIterator = client.begin();
 	while (clientIterator != client.end())
 	{
-		(*clientIterator)->queue(":" + clienttodrop.prefix() + " QUIT :" + reason);
+		(*clientIterator)->queue(":" + clienttodrop.hostmask() + " QUIT :" + reason);
 		clientIterator++;
 	}
 }
@@ -55,45 +55,31 @@ void Server::sendCallSendBuffer(Client& client)
 	client.outbuf.erase(0, n);
 }
 
-//kernel's answer to receive call is writing to (3.argument) bytes to our memory area in (2.argument) address from kernelrecievebuff
-void Server::recvCallReceiveBuffer(Client& client)
+void Server::processIncomingLines(Client& client)
 {
-	char buf[READ_SIZE];
-	ssize_t n;
-	size_t i;
+	size_t index;
 	std::string line;
 
-	n = recv(client.fd, buf, sizeof(buf), 0); 
-	if (n <= 0)
+	index = 0;
+	while (index < client.inbuf.size())
 	{
-		client.outbuf.clear();
-		this->disconnectClient(client, "Connection closed");
-		return;
-	}
-	if (client.closing)
-		return;
-	client.inbuf.append(buf, n);
-
-	i = 0;
-	while (i < client.inbuf.size())
-	{
-		if (client.inbuf[i] != '\n')
+		if (client.inbuf[index] != '\n')
 		{
-			line += client.inbuf[i];
-			i++;
+			line += client.inbuf[index];
+			index++;
 			continue;
 		}
 		if (line.empty() == false && line[line.size() - 1] == '\r')
 			line.erase(line.size() - 1);
-		client.inbuf.erase(0, i + 1);
+		client.inbuf.erase(0, index + 1);
 		if (line.size() > MAX_LINE)
 			this->replyToUser(client, "417", ":Input line was too long");
 		else if (line.empty() == false)
 			this->execute(client, line);
-		if (client.closing)
+		if (client.closing == true)
 			return;
 		line.clear();
-		i = 0;
+		index = 0;
 	}
 	if (client.inbuf.size() > MAX_LINE)
 	{
@@ -101,6 +87,25 @@ void Server::recvCallReceiveBuffer(Client& client)
 		this->replyToUser(client, "417", ":Input line was too long");
 		this->disconnectClient(client, "Input line too long");
 	}
+}
+
+//kernel's answer to receive call is writing to (3.argument) bytes to our memory area in (2.argument) address from kernelrecievebuff
+void Server::recvCallReceiveBuffer(Client& client)
+{
+	char buffer[READ_SIZE];
+	ssize_t bytesRead;
+
+	bytesRead = recv(client.fd, buffer, sizeof(buffer), 0);
+	if (bytesRead <= 0)
+	{
+		client.outbuf.clear();
+		this->disconnectClient(client, "Connection closed");
+		return;
+	}
+	if (client.closing == true)
+		return;
+	client.inbuf.append(buffer, bytesRead);
+	this->processIncomingLines(client);
 }
 
 

@@ -27,16 +27,16 @@ class Channel
 		explicit Channel(const std::string& channelName);
 		~Channel(void);
 
-		bool		has(Client* c) const;
-		bool		isOp(Client* c) const;
-		bool		isInvited(Client* c) const;
+		bool		has(Client* client) const;
+		bool		isOperator(Client* client) const;
+		bool		isInvited(Client* client) const;
 		bool		isEmpty(void) const;
-		void		addMember(Client* c);
-		void		remove(Client* c);
-		void		invite(Client* c);
-		void		grantOp(Client* c);
-		void		revokeOp(Client* c);
-		void		broadcast(const std::string& msg, Client* except = NULL);
+		void		addMember(Client* client);
+		void		remove(Client* client);
+		void		invite(Client* client);
+		void		grantOperator(Client* client);
+		void		revokeOperator(Client* client);
+		void		broadcast(const std::string& message, Client* excludedClient = NULL);
 		std::string	namesList(void) const;
 		std::string	modeString(void) const;
 };

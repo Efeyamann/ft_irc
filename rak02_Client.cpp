@@ -14,7 +14,7 @@ Client::~Client(void)
 }
 
 // formats the standard IRC hostmask used as message prefix (nick!user@host)
-std::string Client::prefix(void) const
+std::string Client::hostmask(void) const
 {
 	return (this->nick + "!" + this->user + "@" + this->host);
 }

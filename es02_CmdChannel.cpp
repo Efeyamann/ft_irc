@@ -3,303 +3,303 @@
 
 // ---------------------------------------------------------------- channel utilities
 
-static std::string toLower(std::string s)
+static std::string toLower(std::string text)
 {
-	size_t i;
+	size_t index;
 
-	i = 0;
-	while (i < s.size())
+	index = 0;
+	while (index < text.size())
 	{
-		s[i] = std::tolower(static_cast<unsigned char>(s[i]));
-		i++;
+		text[index] = std::tolower(static_cast<unsigned char>(text[index]));
+		index++;
 	}
-	return (s);
+	return (text);
 }
 
-static std::vector<std::string> splitList(const std::string& s, char sep)
+static std::vector<std::string> splitList(const std::string& rawList, char delimiter)
 {
-	std::vector<std::string> out;
+	std::vector<std::string> items;
 	size_t start;
-	size_t pos;
+	size_t delimiterPos;
 
 	start = 0;
-	pos = s.find(sep, start);
-	while (pos != std::string::npos)
+	delimiterPos = rawList.find(delimiter, start);
+	while (delimiterPos != std::string::npos)
 	{
-		out.push_back(s.substr(start, pos - start));
-		start = pos + 1;
-		pos = s.find(sep, start);
+		items.push_back(rawList.substr(start, delimiterPos - start));
+		start = delimiterPos + 1;
+		delimiterPos = rawList.find(delimiter, start);
 	}
-	out.push_back(s.substr(start));
-	return (out);
+	items.push_back(rawList.substr(start));
+	return (items);
 }
 
 // RFC 1459 channel names start with '#' or '&', length 2..50, and contain no space, comma, or BEL
-static bool isValidChannelName(const std::string& s)
+static bool isValidChannelName(const std::string& channelName)
 {
-	if (s.size() < 2 || s.size() > 50)
+	if (channelName.size() < 2 || channelName.size() > 50)
 		return (false);
-	if (s[0] != '#' && s[0] != '&')
+	if (channelName[0] != '#' && channelName[0] != '&')
 		return (false);
-	if (s.find_first_of(" ,\a") != std::string::npos)
+	if (channelName.find_first_of(" ,\a") != std::string::npos)
 		return (false);
 	return (true);
 }
 
 // ---------------------------------------------------------------- channel lifecycle helpers
 
-Channel* Server::findChannel(const std::string& name)
+Channel* Server::findChannel(const std::string& channelName)
 {
-	ChannelMapIterator it;
+	ChannelMapIterator channelIter;
 
-	it = this->_channels.find(toLower(name));
-	if (it == this->_channels.end())
+	channelIter = this->_channels.find(toLower(channelName));
+	if (channelIter == this->_channels.end())
 		return (NULL);
-	return (it->second);
+	return (channelIter->second);
 }
 
-Channel* Server::createChannel(Client& creator, const std::string& name)
+Channel* Server::createChannel(Client& creator, const std::string& channelName)
 {
-	Channel* ch;
-	std::string key;
+	Channel* channel;
+	std::string normalizedName;
 
-	key = toLower(name);
-	ch = NULL;
+	normalizedName = toLower(channelName);
+	channel = NULL;
 	try
 	{
-		ch = new Channel(name);
-		this->_channels[key] = ch;
-		ch->grantOp(&creator);
+		channel = new Channel(channelName);
+		this->_channels[normalizedName] = channel;
+		channel->grantOperator(&creator);
 	}
 	catch (const std::exception&)
 	{
-		delete ch;
-		this->_channels.erase(key);
+		delete channel;
+		this->_channels.erase(normalizedName);
 		throw;
 	}
-	return (ch);
+	return (channel);
 }
 
-void Server::deleteIfEmpty(Channel* ch)
+void Server::deleteIfEmpty(Channel* channel)
 {
-	if (ch->isEmpty() == false)
+	if (channel->isEmpty() == false)
 		return;
-	this->_channels.erase(toLower(ch->name));
-	delete ch;
+	this->_channels.erase(toLower(channel->name));
+	delete channel;
 }
 
 // ---------------------------------------------------------------- JOIN / PART helpers & commands
 
-bool Server::canJoinChannel(Client& c, Channel* ch, const std::string& key)
+bool Server::canJoinChannel(Client& client, Channel* channel, const std::string& key)
 {
-	if (ch->inviteOnly == true && ch->isInvited(&c) == false)
+	if (channel->inviteOnly == true && channel->isInvited(&client) == false)
 	{
-		this->replyToUser(c, "473", ch->name + " :Cannot join channel (+i)");
+		this->replyToUser(client, "473", channel->name + " :Cannot join channel (+i)");
 		return (false);
 	}
-	if (ch->key.empty() == false && key != ch->key)
+	if (channel->key.empty() == false && key != channel->key)
 	{
-		this->replyToUser(c, "475", ch->name + " :Cannot join channel (+k)");
+		this->replyToUser(client, "475", channel->name + " :Cannot join channel (+k)");
 		return (false);
 	}
-	if (ch->limit > 0 && ch->members.size() >= ch->limit)
+	if (channel->limit > 0 && channel->members.size() >= channel->limit)
 	{
-		this->replyToUser(c, "471", ch->name + " :Cannot join channel (+l)");
+		this->replyToUser(client, "471", channel->name + " :Cannot join channel (+l)");
 		return (false);
 	}
 	return (true);
 }
 
-void Server::joinSingleChannel(Client& c, const std::string& name, const std::string& key)
+void Server::joinSingleChannel(Client& client, const std::string& channelName, const std::string& key)
 {
-	Channel* ch;
+	Channel* channel;
 
-	if (isValidChannelName(name) == false)
+	if (isValidChannelName(channelName) == false)
 	{
-		this->replyToUser(c, "403", name + " :No such channel");
+		this->replyToUser(client, "403", channelName + " :No such channel");
 		return;
 	}
-	ch = this->findChannel(name);
-	if (ch == NULL)
-		ch = this->createChannel(c, name);
+	channel = this->findChannel(channelName);
+	if (channel == NULL)
+		channel = this->createChannel(client, channelName);
 	else
 	{
-		if (ch->has(&c) == true)
+		if (channel->has(&client) == true)
 			return;
-		if (this->canJoinChannel(c, ch, key) == false)
+		if (this->canJoinChannel(client, channel, key) == false)
 			return;
 	}
-	ch->addMember(&c);
-	ch->broadcast(":" + c.prefix() + " JOIN " + ch->name);
-	if (ch->topic.empty() == false)
-		this->replyToUser(c, "332", ch->name + " :" + ch->topic);
-	this->replyToUser(c, "353", "= " + ch->name + " :" + ch->namesList());
-	this->replyToUser(c, "366", ch->name + " :End of /NAMES list");
+	channel->addMember(&client);
+	channel->broadcast(":" + client.hostmask() + " JOIN " + channel->name);
+	if (channel->topic.empty() == false)
+		this->replyToUser(client, "332", channel->name + " :" + channel->topic);
+	this->replyToUser(client, "353", "= " + channel->name + " :" + channel->namesList());
+	this->replyToUser(client, "366", channel->name + " :End of /NAMES list");
 }
 
-void Server::cmdJoin(Client& c, const std::vector<std::string>& p)
+void Server::cmdJoin(Client& client, const CommandParams& params)
 {
-	std::vector<std::string> names;
-	std::vector<std::string> keys;
+	std::vector<std::string> channelNames;
+	std::vector<std::string> channelKeys;
 	std::string key;
-	size_t i;
+	size_t index;
 
-	if (p.empty())
+	if (params.empty())
 	{
-		this->replyToUser(c, "461", "JOIN :Not enough parameters");
+		this->replyToUser(client, "461", "JOIN :Not enough parameters");
 		return;
 	}
-	names = splitList(p[0], ',');
-	if (p.size() > 1)
-		keys = splitList(p[1], ',');
+	channelNames = splitList(params[0], ',');
+	if (params.size() > 1)
+		channelKeys = splitList(params[1], ',');
 
-	i = 0;
-	while (i < names.size())
+	index = 0;
+	while (index < channelNames.size())
 	{
-		if (i < keys.size())
-			key = keys[i];
+		if (index < channelKeys.size())
+			key = channelKeys[index];
 		else
 			key = "";
-		this->joinSingleChannel(c, names[i], key);
-		i++;
+		this->joinSingleChannel(client, channelNames[index], key);
+		index++;
 	}
 }
 
-void Server::partSingleChannel(Client& c, const std::string& name, const std::string& reason)
+void Server::partSingleChannel(Client& client, const std::string& channelName, const std::string& reason)
 {
-	Channel* ch;
-	std::string msg;
+	Channel* channel;
+	std::string partMessage;
 
-	ch = this->findChannel(name);
-	if (ch == NULL)
+	channel = this->findChannel(channelName);
+	if (channel == NULL)
 	{
-		this->replyToUser(c, "403", name + " :No such channel");
+		this->replyToUser(client, "403", channelName + " :No such channel");
 		return;
 	}
-	if (ch->has(&c) == false)
+	if (channel->has(&client) == false)
 	{
-		this->replyToUser(c, "442", ch->name + " :You're not on that channel");
+		this->replyToUser(client, "442", channel->name + " :You're not on that channel");
 		return;
 	}
-	msg = ":" + c.prefix() + " PART " + ch->name;
+	partMessage = ":" + client.hostmask() + " PART " + channel->name;
 	if (reason.empty() == false)
-		msg += " :" + reason;
-	ch->broadcast(msg);
-	ch->remove(&c);
-	this->deleteIfEmpty(ch);
+		partMessage += " :" + reason;
+	channel->broadcast(partMessage);
+	channel->remove(&client);
+	this->deleteIfEmpty(channel);
 }
 
-void Server::cmdPart(Client& c, const std::vector<std::string>& p)
+void Server::cmdPart(Client& client, const CommandParams& params)
 {
-	std::vector<std::string> names;
+	std::vector<std::string> channelNames;
 	std::string reason;
-	size_t i;
+	size_t index;
 
-	if (p.empty())
+	if (params.empty())
 	{
-		this->replyToUser(c, "461", "PART :Not enough parameters");
+		this->replyToUser(client, "461", "PART :Not enough parameters");
 		return;
 	}
-	names = splitList(p[0], ',');
-	if (p.size() > 1)
-		reason = p[1];
+	channelNames = splitList(params[0], ',');
+	if (params.size() > 1)
+		reason = params[1];
 
-	i = 0;
-	while (i < names.size())
+	index = 0;
+	while (index < channelNames.size())
 	{
-		this->partSingleChannel(c, names[i], reason);
-		i++;
+		this->partSingleChannel(client, channelNames[index], reason);
+		index++;
 	}
 }
 
 // ---------------------------------------------------------------- messaging & WHO commands
 
-void Server::sendToChannel(Client& c, const std::string& target, const std::string& cmd,
-	const std::string& text, bool silent)
+void Server::sendToChannel(Client& sender, const std::string& channelName, const std::string& command,
+	const std::string& text, bool suppressErrors)
 {
-	Channel* ch;
+	Channel* channel;
 
-	ch = this->findChannel(target);
-	if (ch == NULL)
+	channel = this->findChannel(channelName);
+	if (channel == NULL)
 	{
-		if (silent == false)
-			this->replyToUser(c, "403", target + " :No such channel");
+		if (suppressErrors == false)
+			this->replyToUser(sender, "403", channelName + " :No such channel");
 		return;
 	}
-	if (ch->has(&c) == false)
+	if (channel->has(&sender) == false)
 	{
-		if (silent == false)
-			this->replyToUser(c, "404", ch->name + " :Cannot send to channel");
+		if (suppressErrors == false)
+			this->replyToUser(sender, "404", channel->name + " :Cannot send to channel");
 		return;
 	}
-	ch->broadcast(":" + c.prefix() + " " + cmd + " " + ch->name + " :" + text, &c);
+	channel->broadcast(":" + sender.hostmask() + " " + command + " " + channel->name + " :" + text, &sender);
 }
 
-void Server::sendToUser(Client& c, const std::string& target, const std::string& cmd,
-	const std::string& text, bool silent)
+void Server::sendToUser(Client& sender, const std::string& targetNick, const std::string& command,
+	const std::string& text, bool suppressErrors)
 {
-	Client* dest;
+	Client* recipient;
 
-	dest = this->findClient(target);
-	if (dest == NULL)
+	recipient = this->findClient(targetNick);
+	if (recipient == NULL)
 	{
-		if (silent == false)
-			this->replyToUser(c, "401", target + " :No such nick/channel");
+		if (suppressErrors == false)
+			this->replyToUser(sender, "401", targetNick + " :No such nick/channel");
 		return;
 	}
-	dest->queue(":" + c.prefix() + " " + cmd + " " + dest->nick + " :" + text);
+	recipient->queue(":" + sender.hostmask() + " " + command + " " + recipient->nick + " :" + text);
 }
 
 // shared implementation for PRIVMSG and NOTICE; NOTICE suppresses all numeric error replies
-void Server::sendMessage(Client& c, const std::vector<std::string>& p, const std::string& cmd)
+void Server::sendMessage(Client& sender, const CommandParams& params, const std::string& command)
 {
-	bool silent;
+	bool suppressErrors;
 	std::vector<std::string> targets;
-	size_t i;
+	size_t index;
 
-	silent = (cmd == "NOTICE");
-	if (p.empty())
+	suppressErrors = (command == "NOTICE");
+	if (params.empty())
 	{
-		if (silent == false)
-			this->replyToUser(c, "411", ":No recipient given (" + cmd + ")");
+		if (suppressErrors == false)
+			this->replyToUser(sender, "411", ":No recipient given (" + command + ")");
 		return;
 	}
-	if (p.size() < 2 || p[1].empty())
+	if (params.size() < 2 || params[1].empty())
 	{
-		if (silent == false)
-			this->replyToUser(c, "412", ":No text to send");
+		if (suppressErrors == false)
+			this->replyToUser(sender, "412", ":No text to send");
 		return;
 	}
 
-	targets = splitList(p[0], ',');
-	i = 0;
-	while (i < targets.size())
+	targets = splitList(params[0], ',');
+	index = 0;
+	while (index < targets.size())
 	{
-		if (targets[i].empty() == false && (targets[i][0] == '#' || targets[i][0] == '&'))
-			this->sendToChannel(c, targets[i], cmd, p[1], silent);
+		if (targets[index].empty() == false && (targets[index][0] == '#' || targets[index][0] == '&'))
+			this->sendToChannel(sender, targets[index], command, params[1], suppressErrors);
 		else
-			this->sendToUser(c, targets[i], cmd, p[1], silent);
-		i++;
+			this->sendToUser(sender, targets[index], command, params[1], suppressErrors);
+		index++;
 	}
 }
 
-void Server::cmdPrivmsg(Client& c, const std::vector<std::string>& p)
+void Server::cmdPrivmsg(Client& client, const CommandParams& params)
 {
-	this->sendMessage(c, p, "PRIVMSG");
+	this->sendMessage(client, params, "PRIVMSG");
 }
 
-void Server::cmdNotice(Client& c, const std::vector<std::string>& p)
+void Server::cmdNotice(Client& client, const CommandParams& params)
 {
-	this->sendMessage(c, p, "NOTICE");
+	this->sendMessage(client, params, "NOTICE");
 }
 
-void Server::cmdWho(Client& c, const std::vector<std::string>& p)
+void Server::cmdWho(Client& client, const CommandParams& params)
 {
 	std::string mask;
 
-	if (p.empty())
+	if (params.empty())
 		mask = "*";
 	else
-		mask = p[0];
-	this->replyToUser(c, "315", mask + " :End of WHO list");
+		mask = params[0];
+	this->replyToUser(client, "315", mask + " :End of WHO list");
 }

@@ -18,7 +18,7 @@ void Server::replyToUser(Client& c, const std::string& code, const std::string& 
 
 
 // forwards post-registration commands to the channel/operator handlers in es02_CmdChannel.cpp and es03_CmdOperator.cpp
-void Server::dispatchChannelCommand(Client& c, const std::string& cmd, const std::vector<std::string>& p)
+void Server::dispatchChannelCommand(Client& c, const std::string& cmd, const CommandParams& p)
 {
 	if (cmd == "JOIN")
 		this->cmdJoin(c, p);
@@ -42,7 +42,7 @@ void Server::dispatchChannelCommand(Client& c, const std::string& cmd, const std
 
 
 // handles handshake and connection commands that are allowed before registration finishes
-bool Server::dispatchRegistrationCommand(Client& c, const std::string& cmd, const std::vector<std::string>& p)
+bool Server::dispatchRegistrationCommand(Client& c, const std::string& cmd, const CommandParams& p)
 {
 	if (cmd == "PASS")
 		this->cmdPass(c, p);

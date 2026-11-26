@@ -57,7 +57,7 @@ static void readCommand(const std::string& line, size_t& pos, std::string& comma
 		command = toUpper(readWord(line, pos));
 }
 
-static void readParams(const std::string& line, size_t& pos, std::vector<std::string>& params)
+static void readParams(const std::string& line, size_t& pos, CommandParams& params)
 {
 	while (pos < line.size())
 	{

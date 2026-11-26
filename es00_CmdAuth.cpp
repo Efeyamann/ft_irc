@@ -4,236 +4,236 @@
 
 // ---------------------------------------------------------------- nick & cap helpers
 
-static std::string toUpper(std::string s)
+static std::string toUpper(std::string text)
 {
-	size_t i;
+	size_t index;
 
-	i = 0;
-	while (i < s.size())
+	index = 0;
+	while (index < text.size())
 	{
-		s[i] = std::toupper(static_cast<unsigned char>(s[i]));
-		i++;
+		text[index] = std::toupper(static_cast<unsigned char>(text[index]));
+		index++;
 	}
-	return (s);
+	return (text);
 }
 
-static std::string toLower(std::string s)
+static std::string toLower(std::string text)
 {
-	size_t i;
+	size_t index;
 
-	i = 0;
-	while (i < s.size())
+	index = 0;
+	while (index < text.size())
 	{
-		s[i] = std::tolower(static_cast<unsigned char>(s[i]));
-		i++;
+		text[index] = std::tolower(static_cast<unsigned char>(text[index]));
+		index++;
 	}
-	return (s);
+	return (text);
 }
 
-static bool isSpecialNickChar(char ch)
+static bool isSpecialNickChar(char character)
 {
-	std::string special;
+	std::string specialChars;
 
-	special = "[]\\`_^{|}";
-	if (special.find(ch) != std::string::npos)
+	specialChars = "[]\\`_^{|}";
+	if (specialChars.find(character) != std::string::npos)
 		return (true);
 	return (false);
 }
 
 // RFC 1459 nick rules: starts with a letter or special char, rest can also include digits or '-'
-static bool isValidNick(const std::string& s)
+static bool isValidNick(const std::string& nickname)
 {
-	size_t i;
-	unsigned char first;
-	unsigned char cur;
+	size_t index;
+	unsigned char firstChar;
+	unsigned char currentChar;
 
-	if (s.empty() || s.size() > 30)
+	if (nickname.empty() || nickname.size() > 30)
 		return (false);
 
-	first = static_cast<unsigned char>(s[0]);
-	if (std::isalpha(first) == 0 && isSpecialNickChar(s[0]) == false)
+	firstChar = static_cast<unsigned char>(nickname[0]);
+	if (std::isalpha(firstChar) == 0 && isSpecialNickChar(nickname[0]) == false)
 		return (false);
 
-	i = 1;
-	while (i < s.size())
+	index = 1;
+	while (index < nickname.size())
 	{
-		cur = static_cast<unsigned char>(s[i]);
-		if (std::isalnum(cur) == 0 && isSpecialNickChar(s[i]) == false && s[i] != '-')
+		currentChar = static_cast<unsigned char>(nickname[index]);
+		if (std::isalnum(currentChar) == 0 && isSpecialNickChar(nickname[index]) == false && nickname[index] != '-')
 			return (false);
-		i++;
+		index++;
 	}
 	return (true);
 }
 
 // IRC nicknames are case-insensitive, so lookups compare lowercased strings
-Client* Server::findClient(const std::string& nick)
+Client* Server::findClient(const std::string& nickname)
 {
-	std::string key;
-	ClientMapIterator it;
+	std::string normalizedNick;
+	ClientMapIterator clientIter;
 
-	key = toLower(nick);
-	it = this->_clients.begin();
-	while (it != this->_clients.end())
+	normalizedNick = toLower(nickname);
+	clientIter = this->_clients.begin();
+	while (clientIter != this->_clients.end())
 	{
-		if (it->second->closing == false && toLower(it->second->nick) == key)
-			return (it->second);
-		it++;
+		if (clientIter->second->closing == false && toLower(clientIter->second->nick) == normalizedNick)
+			return (clientIter->second);
+		clientIter++;
 	}
 	return (NULL);
 }
 
 // called after NICK and USER; completes the IRC registration state machine once PASS, NICK, and USER are set
 // all replies are queued into user-space outbuf and flushed asynchronously via poll() + POLLOUT
-void Server::tryRegister(Client& c)
+void Server::tryRegister(Client& client)
 {
-	if (c.registered == true || c.nick.empty() || c.user.empty())
+	if (client.registered == true || client.nick.empty() || client.user.empty())
 		return;
-	if (c.passOk == false)
+	if (client.passOk == false)
 	{
-		this->replyToUser(c, "464", ":Password incorrect");
-		c.queue("ERROR :Closing link (password required)");
-		this->disconnectClient(c, "Bad password");
+		this->replyToUser(client, "464", ":Password incorrect");
+		client.queue("ERROR :Closing link (password required)");
+		this->disconnectClient(client, "Bad password");
 		return;
 	}
-	c.registered = true;
-	this->replyToUser(c, "001", ":Welcome to the ft_irc network " + c.prefix());
-	this->replyToUser(c, "002", ":Your host is " SERVER_NAME ", running version 1.0");
-	this->replyToUser(c, "003", ":This server was created for the 42 ft_irc project");
-	this->replyToUser(c, "004", SERVER_NAME " 1.0 o itkol");
-	this->replyToUser(c, "422", ":MOTD File is missing");
+	client.registered = true;
+	this->replyToUser(client, "001", ":Welcome to the ft_irc network " + client.hostmask());
+	this->replyToUser(client, "002", ":Your host is " SERVER_NAME ", running version 1.0");
+	this->replyToUser(client, "003", ":This server was created for the 42 ft_irc project");
+	this->replyToUser(client, "004", SERVER_NAME " 1.0 o itkol");
+	this->replyToUser(client, "422", ":MOTD File is missing");
 }
 
 // tells the user and everyone sharing a channel with them about a nick change, once each
-void Server::broadcastNickChange(Client& c, const std::string& newNick)
+void Server::broadcastNickChange(Client& client, const std::string& newNick)
 {
-	std::string msg;
+	std::string nickNotice;
 	ClientSet peers;
-	ChannelMapIterator chIt;
-	ClientSetIterator peerIt;
+	ChannelMapIterator channelIter;
+	ClientSetIterator peerIter;
 
-	msg = ":" + c.prefix() + " NICK :" + newNick;
-	peers.insert(&c);
+	nickNotice = ":" + client.hostmask() + " NICK :" + newNick;
+	peers.insert(&client);
 
-	chIt = this->_channels.begin();
-	while (chIt != this->_channels.end())
+	channelIter = this->_channels.begin();
+	while (channelIter != this->_channels.end())
 	{
-		if (chIt->second->has(&c))
-			peers.insert(chIt->second->members.begin(), chIt->second->members.end());
-		chIt++;
+		if (channelIter->second->has(&client))
+			peers.insert(channelIter->second->members.begin(), channelIter->second->members.end());
+		channelIter++;
 	}
 
-	peerIt = peers.begin();
-	while (peerIt != peers.end())
+	peerIter = peers.begin();
+	while (peerIter != peers.end())
 	{
-		(*peerIt)->queue(msg);
-		peerIt++;
+		(*peerIter)->queue(nickNotice);
+		peerIter++;
 	}
 }
 
 // ---------------------------------------------------------------- registration & connection commands
 
-void Server::cmdPass(Client& c, const std::vector<std::string>& p)
+void Server::cmdPass(Client& client, const CommandParams& params)
 {
-	if (c.registered == true)
+	if (client.registered == true)
 	{
-		this->replyToUser(c, "462", ":You may not reregister");
+		this->replyToUser(client, "462", ":You may not reregister");
 		return;
 	}
-	if (p.empty())
+	if (params.empty())
 	{
-		this->replyToUser(c, "461", "PASS :Not enough parameters");
+		this->replyToUser(client, "461", "PASS :Not enough parameters");
 		return;
 	}
-	if (p[0] == this->_password)
+	if (params[0] == this->_password)
 	{
-		c.passOk = true;
+		client.passOk = true;
 		return;
 	}
-	this->replyToUser(c, "464", ":Password incorrect");
-	c.queue("ERROR :Closing link (password incorrect)");
-	this->disconnectClient(c, "Bad password");
+	this->replyToUser(client, "464", ":Password incorrect");
+	client.queue("ERROR :Closing link (password incorrect)");
+	this->disconnectClient(client, "Bad password");
 }
 
-void Server::cmdNick(Client& c, const std::vector<std::string>& p)
+void Server::cmdNick(Client& client, const CommandParams& params)
 {
-	Client* other;
+	Client* existingClient;
 
-	if (p.empty() || p[0].empty())
+	if (params.empty() || params[0].empty())
 	{
-		this->replyToUser(c, "431", ":No nickname given");
+		this->replyToUser(client, "431", ":No nickname given");
 		return;
 	}
-	if (isValidNick(p[0]) == false)
+	if (isValidNick(params[0]) == false)
 	{
-		this->replyToUser(c, "432", p[0] + " :Erroneous nickname");
+		this->replyToUser(client, "432", params[0] + " :Erroneous nickname");
 		return;
 	}
-	other = this->findClient(p[0]);
-	if (other != NULL && other != &c)
+	existingClient = this->findClient(params[0]);
+	if (existingClient != NULL && existingClient != &client)
 	{
-		this->replyToUser(c, "433", p[0] + " :Nickname is already in use");
+		this->replyToUser(client, "433", params[0] + " :Nickname is already in use");
 		return;
 	}
-	if (c.registered == false)
+	if (client.registered == false)
 	{
-		c.nick = p[0];
-		this->tryRegister(c);
+		client.nick = params[0];
+		this->tryRegister(client);
 		return;
 	}
-	if (c.nick == p[0])
+	if (client.nick == params[0])
 		return;
-	this->broadcastNickChange(c, p[0]);
-	c.nick = p[0];
+	this->broadcastNickChange(client, params[0]);
+	client.nick = params[0];
 }
 
-void Server::cmdUser(Client& c, const std::vector<std::string>& p)
+void Server::cmdUser(Client& client, const CommandParams& params)
 {
-	if (c.registered == true)
+	if (client.registered == true)
 	{
-		this->replyToUser(c, "462", ":You may not reregister");
+		this->replyToUser(client, "462", ":You may not reregister");
 		return;
 	}
-	if (p.size() < 4 || p[0].empty())
+	if (params.size() < 4 || params[0].empty())
 	{
-		this->replyToUser(c, "461", "USER :Not enough parameters");
+		this->replyToUser(client, "461", "USER :Not enough parameters");
 		return;
 	}
-	c.user = p[0];
-	c.realname = p[3];
-	this->tryRegister(c);
+	client.user = params[0];
+	client.realname = params[3];
+	this->tryRegister(client);
 }
 
-void Server::cmdCap(Client& c, const std::vector<std::string>& p)
+void Server::cmdCap(Client& client, const CommandParams& params)
 {
 	// we do not advertise IRCv3 capabilities; answering CAP LS keeps clients like irssi moving
-	if (p.empty() == false && toUpper(p[0]) == "LS")
-		c.queue(":" SERVER_NAME " CAP * LS :");
+	if (params.empty() == false && toUpper(params[0]) == "LS")
+		client.queue(":" SERVER_NAME " CAP * LS :");
 }
 
-void Server::cmdPing(Client& c, const std::vector<std::string>& p)
+void Server::cmdPing(Client& client, const CommandParams& params)
 {
-	if (p.empty())
+	if (params.empty())
 	{
-		this->replyToUser(c, "409", ":No origin specified");
+		this->replyToUser(client, "409", ":No origin specified");
 		return;
 	}
-	c.queue(":" SERVER_NAME " PONG " SERVER_NAME " :" + p[0]);
+	client.queue(":" SERVER_NAME " PONG " SERVER_NAME " :" + params[0]);
 }
 
-void Server::cmdPong(Client& c, const std::vector<std::string>& p)
+void Server::cmdPong(Client& client, const CommandParams& params)
 {
-	(void)c;
-	(void)p;
+	(void)client;
+	(void)params;
 }
 
-void Server::cmdQuit(Client& c, const std::vector<std::string>& p)
+void Server::cmdQuit(Client& client, const CommandParams& params)
 {
 	std::string reason;
 
-	if (p.empty())
+	if (params.empty())
 		reason = "Client quit";
 	else
-		reason = p[0];
-	c.queue("ERROR :Closing link (" + reason + ")");
-	this->disconnectClient(c, "Quit: " + reason);
+		reason = params[0];
+	client.queue("ERROR :Closing link (" + reason + ")");
+	this->disconnectClient(client, "Quit: " + reason);
 }

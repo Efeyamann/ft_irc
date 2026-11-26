@@ -65,18 +65,17 @@ bool Server::dispatchRegistrationCommand(Client& c, const std::string& cmd, cons
 
 void Server::execute(Client& c, const std::string& line) //all one lines end up here
 {
-	std::string cmd;
-	std::vector<std::string> params;
+	Message msg;
 
-	parseLine(line, cmd, params);
-	if (cmd.empty())
+	msg = parseLine(line);
+	if (msg.isValid() == false)
 		return;
-	if (this->dispatchRegistrationCommand(c, cmd, params) == true)
+	if (this->dispatchRegistrationCommand(c, msg.command, msg.params) == true)
 		return;
-	if (isChannelCommand(cmd) == false)
+	if (isChannelCommand(msg.command) == false)
 	{
 		if (c.registered == true)
-			this->replyToUser(c, "421", cmd + " :Unknown command");
+			this->replyToUser(c, "421", msg.command + " :Unknown command");
 		return;
 	}
 	if (c.registered == false)
@@ -85,5 +84,5 @@ void Server::execute(Client& c, const std::string& line) //all one lines end up 
 		this->replyToUser(c, "451", ":You have not registered");
 		return;
 	}
-	this->dispatchChannelCommand(c, cmd, params);
+	this->dispatchChannelCommand(c, msg.command, msg.params);
 }

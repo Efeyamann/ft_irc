@@ -112,8 +112,20 @@ class Server
 		void		run(void);
 };
 
+struct Message
+{
+	std::string					prefix;
+	std::string					command;
+	std::vector<std::string>	params;
+
+	bool	isValid(void) const
+	{
+		return (this->command.empty() == false);
+	}
+};
+
 bool	isChannelCommand(const std::string& cmd);
-void	parseLine(const std::string& line, std::string& cmd, std::vector<std::string>& params);
+Message	parseLine(const std::string& line);
 
 #endif
 

@@ -1,11 +1,6 @@
 #include "rak01_Server.hpp"
 #include <cctype>
 
-
-
-
-
-
 static std::string toUpper(std::string s)
 {
 	size_t i;
@@ -19,12 +14,6 @@ static std::string toUpper(std::string s)
 	return (s);
 }
 
-
-
-
-
-
-
 bool isChannelCommand(const std::string& cmd)
 {
 	if (cmd == "JOIN" || cmd == "PART" || cmd == "PRIVMSG" || cmd == "NOTICE")
@@ -34,61 +23,71 @@ bool isChannelCommand(const std::string& cmd)
 	return (false);
 }
 
+// ---------------------------------------------------------------- line parsing
 
-
-
-// ---------------------------------------------------------------- command routing
-
-static size_t skipSpaces(const std::string& line, size_t i)
+static void skipSpaces(const std::string& line, size_t& pos)
 {
-	while (i < line.size() && line[i] == ' ')
-		i++;
-	return (i);
+	while (pos < line.size() && line[pos] == ' ')
+		pos++;
 }
 
-
-
-
-
-// parses one complete IRC line extracted from client.inbuf (after '\r\n' framing in readClient)
-// RFC 1459 format: "[:prefix] COMMAND param param :trailing param with spaces"
-// once a ':' appears after the command, the rest of the line is kept as a single parameter
-void parseLine(const std::string& line, std::string& cmd, std::vector<std::string>& params)
+static std::string readWord(const std::string& line, size_t& pos)
 {
-	if (line.empty() == true) //isEmpty
-		return ;
+	size_t start;
 
-	size_t i;
-	size_t end;
-	std::string token;
+	start = pos;
+	while (pos < line.size() && line[pos] != ' ')
+		pos++;
+	return (line.substr(start, pos - start));
+}
 
-	i = 0;
-	if (line[0] == ':')
-		i = line.find(' ');
-
-	while (i != std::string::npos && i < line.size())
+static void readPrefix(const std::string& line, size_t& pos, std::string& prefix)
+{
+	if (pos < line.size() && line[pos] == ':')
 	{
-		if (skipSpaces(line, i) >= line.size())
-			break ;
-		if (cmd.empty() == false && line[i] == ':')
-		{
-			params.push_back(line.substr(i + 1));
-			break;
-		}
-		end = line.find(' ', i);
-		if (end == std::string::npos)
-			token = line.substr(i);
-		else
-			token = line.substr(i, end - i);
-		if (cmd.empty())
-			cmd = toUpper(token);
-		else
-			params.push_back(token);
-		i = end;
+		pos++;
+		prefix = readWord(line, pos);
 	}
 }
 
+static void readCommand(const std::string& line, size_t& pos, std::string& command)
+{
+	skipSpaces(line, pos);
+	if (pos < line.size())
+		command = toUpper(readWord(line, pos));
+}
 
+static void readParams(const std::string& line, size_t& pos, std::vector<std::string>& params)
+{
+	while (pos < line.size())
+	{
+		skipSpaces(line, pos);
+		if (pos >= line.size())
+			break;
+		if (line[pos] == ':')
+		{
+			params.push_back(line.substr(pos + 1));
+			break;
+		}
+		params.push_back(readWord(line, pos));
+	}
+}
 
+// parses one complete IRC line into Message { prefix, command, params }
+// format: "[:prefix] COMMAND param param :trailing param with spaces"
+Message parseLine(const std::string& line)
+{
+	Message msg;
+	size_t pos;
 
+	if (line.empty())
+		return (msg);
 
+	pos = 0;
+	readPrefix(line, pos, msg.prefix);
+	readCommand(line, pos, msg.command);
+	if (msg.isValid() == false)
+		return (msg);
+	readParams(line, pos, msg.params);
+	return (msg);
+}

@@ -50,7 +50,7 @@ static bool isValidChannelName(const std::string& s)
 
 Channel* Server::findChannel(const std::string& name)
 {
-	std::map<std::string, Channel*>::iterator it;
+	ChannelMapIterator it;
 
 	it = this->_channels.find(toLower(name));
 	if (it == this->_channels.end())

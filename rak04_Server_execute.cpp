@@ -63,7 +63,7 @@ bool Server::dispatchRegistrationCommand(Client& c, const std::string& cmd, cons
 	return (true);
 }
 
-void Server::execute(Client& c, const std::string& line)
+void Server::execute(Client& c, const std::string& line) //all one lines end up here
 {
 	std::string cmd;
 	std::vector<std::string> params;

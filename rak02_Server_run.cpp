@@ -6,7 +6,7 @@
 // so error replies like 464 or ERROR reach the peer before the socket disappears
 void Server::removeClosedClients(void)
 {
-	std::map<int, Client*>::iterator iter;
+	ClientMapIterator iter;
 
 	iter = this->_clients.begin();
 	while (iter != this->_clients.end())
@@ -23,10 +23,10 @@ void Server::removeClosedClients(void)
 	}
 }
 
-void Server::buildPollFdQueue(std::vector<pollfd>& fds_queue) 
+void Server::buildPollFdQueue(PollFdQueue& fds_queue) 
 {
 	pollfd current;
-	std::map<int, Client*>::iterator currentClient;
+	ClientMapIterator currentClient;
 	fds_queue.clear();
 	current.fd = this->_listenFd;
 	current.events = POLLIN; //we will prepairing the POLLIN note 
@@ -49,7 +49,7 @@ void Server::buildPollFdQueue(std::vector<pollfd>& fds_queue)
 
 void Server::run(void)
 {
-	std::vector<pollfd> fds_queue;
+	PollFdQueue fds_queue;
 
 	while (g_stop == 0)
 	{

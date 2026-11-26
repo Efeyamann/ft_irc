@@ -7,72 +7,65 @@
 
 // marks the client for removal, leaves all channels, and notifies shared peers once each
 // actual close(fd) + delete happens in removeClosedClients() after pending outbuf is flushed
-void Server::disconnectClient(Client& client, const std::string& reason)
+void Server::disconnectClient(Client& clienttodrop, const std::string& reason)
 {
-	std::set<Client*> peers;
-	std::map<std::string, Channel*>::iterator chIt;
-	std::set<Client*>::iterator peerIt;
-	Channel* ch;
+	
+	if (clienttodrop.closing == true) //need to send error message before dropping
+		return ;                //if , we need to clean, and closing mechanisms	handled wider scope
+	else
+		clienttodrop.closing = true;
 
-	if (client.closing == true)
-		return;
-	client.closing = true;
+	Channel* channel;
+	ClientSet client;
+	ClientSetIterator clientIterator;
+	ChannelMapIterator channelIterator;
 
-	chIt = this->_channels.begin();
-	while (chIt != this->_channels.end())
+	channelIterator = this->_channels.begin();
+	while (channelIterator != this->_channels.end())
 	{
-		ch = chIt->second;
-		// advance iterator before deleteIfEmpty, because erasing invalidates the current node
-		chIt++;
-		if (ch->has(&client))
-			peers.insert(ch->members.begin(), ch->members.end());
-		ch->remove(&client);
-		this->deleteIfEmpty(ch);
+		channel = channelIterator->second;
+		channelIterator++;
+		if (channel->has(&clienttodrop))
+			client.insert(channel->members.begin(), channel->members.end());
+		channel->remove(&clienttodrop);
+		this->deleteIfEmpty(channel);
 	}
-	peers.erase(&client);
+	client.erase(&clienttodrop);
 
-	peerIt = peers.begin();
-	while (peerIt != peers.end())
+	clientIterator = client.begin();
+	while (clientIterator != client.end())
 	{
-		(*peerIt)->queue(":" + client.prefix() + " QUIT :" + reason);
-		peerIt++;
+		(*clientIterator)->queue(":" + clienttodrop.prefix() + " QUIT :" + reason);
+		clientIterator++;
 	}
 }
 
-// copies pending bytes from user-space client.outbuf into the socket's kernel send buffer
-// the kernel then handles TCP segmentation and transmission; we erase only the n bytes accepted
-void Server::writeToClientSendBuffer(Client& client)
+//kernel's answer to send call is writing to (3.argument) bytes to kernelsendbuff in (2.argument) address from our memory
+void Server::sendCallSendBuffer(Client& client)
 {
 	ssize_t n;
 
 	n = send(client.fd, client.outbuf.data(), client.outbuf.size(), 0);
-	if (n < 0)
+	if (n < 0) ///cannot inspect errno
 	{
-		// never inspect errno after send (subject rule)
-		client.outbuf.clear();
+		client.outbuf.clear(); 
 		this->disconnectClient(client, "Connection closed");
 		return;
 	}
 	client.outbuf.erase(0, n);
 }
 
-
-
-// pulls up to READ_SIZE (512) bytes from kernel receive buffer into user-space client.inbuf
-// TCP is a raw byte stream (no message boundaries), so we split complete IRC lines on '\n',
-// strip optional '\r' (CRLF framing), execute each full line, and keep any unfinished tail in inbuf
-// RFC 1459 caps one IRC message at 512 bytes (including \r\n); if inbuf exceeds MAX_LINE with no '\n', drop it
-void Server::readFromClientReceiveBuffer(Client& client)
+//kernel's answer to receive call is writing to (3.argument) bytes to our memory area in (2.argument) address from kernelrecievebuff
+void Server::recvCallReceiveBuffer(Client& client)
 {
 	char buf[READ_SIZE];
 	ssize_t n;
-	size_t pos;
+	size_t i;
 	std::string line;
 
 	n = recv(client.fd, buf, sizeof(buf), 0); 
 	if (n <= 0)
 	{
-		// 0 means peer closed connection, -1 means error; we never check errno after recv (subject rule)
 		client.outbuf.clear();
 		this->disconnectClient(client, "Connection closed");
 		return;
@@ -81,19 +74,24 @@ void Server::readFromClientReceiveBuffer(Client& client)
 		return;
 	client.inbuf.append(buf, n);
 
-	// TCP is a byte stream, so partial packets are buffered in inbuf until '\n' arrives (nc ctrl+D test)
-	pos = client.inbuf.find('\n');
-	while (pos != std::string::npos)
+	i = 0;
+	while (i < client.inbuf.size())
 	{
-		line = client.inbuf.substr(0, pos);
-		client.inbuf.erase(0, pos + 1);
+		if (client.inbuf[i] != '\n')
+		{
+			line += client.inbuf[i];
+			i++;
+			continue;
+		}
 		if (line.empty() == false && line[line.size() - 1] == '\r')
 			line.erase(line.size() - 1);
+		client.inbuf.erase(0, i + 1);
 		if (line.empty() == false)
 			this->execute(client, line);
 		if (client.closing)
 			return;
-		pos = client.inbuf.find('\n');
+		line.clear();
+		i = 0;
 	}
 	if (client.inbuf.size() > MAX_LINE)
 		client.inbuf.clear();	// line longer than the IRC limit: drop it

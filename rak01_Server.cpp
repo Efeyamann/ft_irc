@@ -60,8 +60,8 @@ Server::Server(int port, const std::string& password)
 
 Server::~Server(void)
 {
-	std::map<int, Client*>::iterator clientIt;
-	std::map<std::string, Channel*>::iterator channelIt;
+	ClientMapIterator clientIt;
+	ChannelMapIterator channelIt;
 
 	clientIt = this->_clients.begin();
 	while (clientIt != this->_clients.end())

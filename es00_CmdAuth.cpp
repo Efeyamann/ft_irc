@@ -69,7 +69,7 @@ static bool isValidNick(const std::string& s)
 Client* Server::findClient(const std::string& nick)
 {
 	std::string key;
-	std::map<int, Client*>::iterator it;
+	ClientMapIterator it;
 
 	key = toLower(nick);
 	it = this->_clients.begin();
@@ -107,9 +107,9 @@ void Server::tryRegister(Client& c)
 void Server::broadcastNickChange(Client& c, const std::string& newNick)
 {
 	std::string msg;
-	std::set<Client*> peers;
-	std::map<std::string, Channel*>::iterator chIt;
-	std::set<Client*>::iterator peerIt;
+	ClientSet peers;
+	ChannelMapIterator chIt;
+	ClientSetIterator peerIt;
 
 	msg = ":" + c.prefix() + " NICK :" + newNick;
 	peers.insert(&c);

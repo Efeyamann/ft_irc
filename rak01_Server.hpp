@@ -4,12 +4,21 @@
 #include <csignal>
 #include <map>
 #include <poll.h>
+#include <set>
 #include <string>
 #include <vector>
 #include "rak02_Client.hpp"
 #include "es01_Channel.hpp"
 
 #define SERVER_NAME "ircserv"
+
+typedef std::map<int, Client*>			ClientMap;
+typedef ClientMap::iterator				ClientMapIterator;
+typedef std::map<std::string, Channel*>	ChannelMap;
+typedef ChannelMap::iterator			ChannelMapIterator;
+typedef std::set<Client*>				ClientSet;
+typedef ClientSet::iterator				ClientSetIterator;
+typedef std::vector<pollfd>				PollFdQueue;
 
 //extern, there is a g_stop named variable in another translation unit 
 //volatile, tells the compiler dont cache g_stop in registers or optimize it any formof read write, just use memory
@@ -24,19 +33,19 @@ class Server
 		
 		int								_listenFd;
 		std::string						_password;
-		std::map<int, Client*>			_clients; //better than implementing 2d arrays
-		std::map<std::string, Channel*>	_channels;
+		ClientMap						_clients; //better than implementing 2d arrays
+		ChannelMap						_channels;
 
 		Server(const Server& other); //orthodox antitheft
 		Server& operator=(const Server& other);
 
 		// network layer
-		void		buildPollFdQueue(std::vector<pollfd>& fds_queue);
-		void		handlePollEvents(const std::vector<pollfd>& fds);
+		void		buildPollFdQueue(PollFdQueue& fds_queue);
+		void		handlePollEvents(const PollFdQueue& fds);
 		void		handleKnownClientEvent(const pollfd& pfd);
 		void		pullFromAcceptQueue(void);
-		void		readFromClientReceiveBuffer(Client& c);
-		void		writeToClientSendBuffer(Client& c);
+		void		recvCallReceiveBuffer(Client& c);
+		void		sendCallSendBuffer(Client& c);
 		void		removeClosedClients(void);
 
 		// command parsing

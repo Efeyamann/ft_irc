@@ -55,12 +55,12 @@ static size_t skipSpaces(const std::string& line, size_t i)
 // once a ':' appears after the command, the rest of the line is kept as a single parameter
 void parseLine(const std::string& line, std::string& cmd, std::vector<std::string>& params)
 {
+	if (line.empty() == true) //isEmpty
+		return ;
+
 	size_t i;
 	size_t end;
 	std::string token;
-
-	if (line.empty())
-		return;
 
 	i = 0;
 	if (line[0] == ':')
@@ -68,9 +68,8 @@ void parseLine(const std::string& line, std::string& cmd, std::vector<std::strin
 
 	while (i != std::string::npos && i < line.size())
 	{
-		i = skipSpaces(line, i);
-		if (i >= line.size())
-			break;
+		if (skipSpaces(line, i) >= line.size())
+			break ;
 		if (cmd.empty() == false && line[i] == ':')
 		{
 			params.push_back(line.substr(i + 1));

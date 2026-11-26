@@ -8,7 +8,7 @@
 
 void Server::handleKnownClientEvent(const pollfd& pfd)
 {
-	std::map<int, Client*>::iterator foundClient;
+	ClientMapIterator foundClient;
 	Client* client;
 	bool canReadOrClosed;
 	bool canWrite;
@@ -27,9 +27,9 @@ void Server::handleKnownClientEvent(const pollfd& pfd)
 	try
 	{
 		if (canReadOrClosed == true)
-			this->readFromClientReceiveBuffer(*client);
+			this->recvCallReceiveBuffer(*client);
 		if (canWrite == true && client->outbuf.empty() == false)
-			this->writeToClientSendBuffer(*client);
+			this->sendCallSendBuffer(*client);
 	}
 	catch (const std::exception&)
 	{
@@ -74,7 +74,7 @@ void Server::pullFromAcceptQueue(void)  ///server socket  understanding and acce
 	std::cout << "Client " << fd << " connected from " << inet_ntoa(addr.sin_addr) << std::endl;
 }
 
-void Server::handlePollEvents(const std::vector<pollfd>& fds)
+void Server::handlePollEvents(const PollFdQueue& fds)
 {
 	size_t i;
 

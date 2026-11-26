@@ -93,7 +93,7 @@ std::string Channel::namesList(void) const
 }
 
 // formats active channel modes and their parameters for RPL_CHANNELMODEIS (324)
-std::string Channel::modeString(void) const
+std::string Channel::modeString(bool showKey) const
 {
 	std::string modes;
 	std::string params;
@@ -107,7 +107,10 @@ std::string Channel::modeString(void) const
 	if (this->key.empty() == false)
 	{
 		modes += "k";
-		params += " " + this->key;
+		if (showKey == true)
+			params += " " + this->key;
+		else
+			params += " *";
 	}
 	if (this->limit > 0)
 	{

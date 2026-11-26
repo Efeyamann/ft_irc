@@ -1,38 +1,6 @@
 #include "rak01_Server.hpp"
-#include <cctype>
 
 // ---------------------------------------------------------------- channel utilities
-
-static std::string toLower(std::string text)
-{
-	size_t index;
-
-	index = 0;
-	while (index < text.size())
-	{
-		text[index] = std::tolower(static_cast<unsigned char>(text[index]));
-		index++;
-	}
-	return (text);
-}
-
-static std::vector<std::string> splitList(const std::string& rawList, char delimiter)
-{
-	std::vector<std::string> items;
-	size_t start;
-	size_t delimiterPos;
-
-	start = 0;
-	delimiterPos = rawList.find(delimiter, start);
-	while (delimiterPos != std::string::npos)
-	{
-		items.push_back(rawList.substr(start, delimiterPos - start));
-		start = delimiterPos + 1;
-		delimiterPos = rawList.find(delimiter, start);
-	}
-	items.push_back(rawList.substr(start));
-	return (items);
-}
 
 // RFC 1459 channel names start with '#' or '&', length 2..50, and contain no space, comma, or BEL
 static bool isValidChannelName(const std::string& channelName)
@@ -144,7 +112,7 @@ void Server::cmdJoin(Client& client, const CommandParams& params)
 	std::string key;
 	size_t index;
 
-	if (params.empty())
+	if (params.empty() || params[0].empty())
 	{
 		this->replyToUser(client, "461", "JOIN :Not enough parameters");
 		return;
@@ -195,7 +163,7 @@ void Server::cmdPart(Client& client, const CommandParams& params)
 	std::string reason;
 	size_t index;
 
-	if (params.empty())
+	if (params.empty() || params[0].empty())
 	{
 		this->replyToUser(client, "461", "PART :Not enough parameters");
 		return;
@@ -241,7 +209,7 @@ void Server::sendToUser(Client& sender, const std::string& targetNick, const std
 	Client* recipient;
 
 	recipient = this->findClient(targetNick);
-	if (recipient == NULL)
+	if (recipient == NULL || recipient->registered == false)
 	{
 		if (suppressErrors == false)
 			this->replyToUser(sender, "401", targetNick + " :No such nick/channel");

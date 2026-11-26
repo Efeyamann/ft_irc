@@ -1,26 +1,48 @@
 #include "rak01_Server.hpp"
 #include <cctype>
 
-static std::string toUpper(std::string s)
+std::string toUpper(std::string text)
 {
-	size_t i;
+	size_t index;
 
-	i = 0;
-	while (i < s.size())
+	index = 0;
+	while (index < text.size())
 	{
-		s[i] = std::toupper(static_cast<unsigned char>(s[i]));
-		i++;
+		text[index] = std::toupper(static_cast<unsigned char>(text[index]));
+		index++;
 	}
-	return (s);
+	return (text);
 }
 
-bool isChannelCommand(const std::string& cmd)
+std::string toLower(std::string text)
 {
-	if (cmd == "JOIN" || cmd == "PART" || cmd == "PRIVMSG" || cmd == "NOTICE")
-		return (true);
-	if (cmd == "KICK" || cmd == "INVITE" || cmd == "TOPIC" || cmd == "MODE" || cmd == "WHO")
-		return (true);
-	return (false);
+	size_t index;
+
+	index = 0;
+	while (index < text.size())
+	{
+		text[index] = std::tolower(static_cast<unsigned char>(text[index]));
+		index++;
+	}
+	return (text);
+}
+
+CommandParams splitList(const std::string& rawList, char delimiter)
+{
+	CommandParams items;
+	size_t start;
+	size_t delimiterPos;
+
+	start = 0;
+	delimiterPos = rawList.find(delimiter, start);
+	while (delimiterPos != std::string::npos)
+	{
+		items.push_back(rawList.substr(start, delimiterPos - start));
+		start = delimiterPos + 1;
+		delimiterPos = rawList.find(delimiter, start);
+	}
+	items.push_back(rawList.substr(start));
+	return (items);
 }
 
 // ---------------------------------------------------------------- line parsing

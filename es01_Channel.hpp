@@ -38,7 +38,7 @@ class Channel
 		void		revokeOperator(Client* client);
 		void		broadcast(const std::string& message, Client* excludedClient = NULL);
 		std::string	namesList(void) const;
-		std::string	modeString(void) const;
+		std::string	modeString(bool showKey) const;
 };
 
 #endif

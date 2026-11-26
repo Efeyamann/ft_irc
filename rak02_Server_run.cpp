@@ -1,5 +1,6 @@
 #include "rak01_Server.hpp"
 #include <iostream>
+#include <sys/socket.h>
 #include <unistd.h>
 
 // single-point cleanup: a closing client is only closed and deleted once its outbuf is fully sent
@@ -11,12 +12,19 @@ void Server::removeClosedClients(void)
 	iter = this->_clients.begin();
 	while (iter != this->_clients.end())
 	{
+		if (iter->second->sendOverflow == true)
+		{
+			std::string().swap(iter->second->outbuf);
+			this->disconnectClient(*iter->second, "SendQ exceeded");
+		}
 		if (iter->second->closing && iter->second->outbuf.empty())
 		{
 			std::cout << "Client " << iter->first << " disconnected" << std::endl;
 			close(iter->first);
 			delete iter->second;
 			this->_clients.erase(iter++);
+			if (this->_reserveFd < 0)
+				this->_reserveFd = socket(AF_INET, SOCK_STREAM, 0);
 		}
 		else
 			iter++;

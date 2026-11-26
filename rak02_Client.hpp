@@ -28,6 +28,8 @@ class Client
 		bool		passOk;
 		bool		registered;
 		bool		closing;	// disconnect once outbuf is flushed
+		bool		sendOverflow;
+		bool		discardingLine;
 
 };
 

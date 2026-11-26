@@ -4,32 +4,6 @@
 
 // ---------------------------------------------------------------- nick & cap helpers
 
-static std::string toUpper(std::string text)
-{
-	size_t index;
-
-	index = 0;
-	while (index < text.size())
-	{
-		text[index] = std::toupper(static_cast<unsigned char>(text[index]));
-		index++;
-	}
-	return (text);
-}
-
-static std::string toLower(std::string text)
-{
-	size_t index;
-
-	index = 0;
-	while (index < text.size())
-	{
-		text[index] = std::tolower(static_cast<unsigned char>(text[index]));
-		index++;
-	}
-	return (text);
-}
-
 static bool isSpecialNickChar(char character)
 {
 	std::string specialChars;
@@ -65,12 +39,32 @@ static bool isValidNick(const std::string& nickname)
 	return (true);
 }
 
+static bool isValidUser(const std::string& username)
+{
+	size_t index;
+	unsigned char currentChar;
+
+	if (username.empty())
+		return (false);
+	index = 0;
+	while (index < username.size())
+	{
+		currentChar = static_cast<unsigned char>(username[index]);
+		if (currentChar <= 0x20 || currentChar == 0x7f || username[index] == '!' || username[index] == '@')
+			return (false);
+		index++;
+	}
+	return (true);
+}
+
 // IRC nicknames are case-insensitive, so lookups compare lowercased strings
 Client* Server::findClient(const std::string& nickname)
 {
 	std::string normalizedNick;
 	ClientMapIterator clientIter;
 
+	if (nickname.empty())
+		return (NULL);
 	normalizedNick = toLower(nickname);
 	clientIter = this->_clients.begin();
 	while (clientIter != this->_clients.end())
@@ -139,7 +133,7 @@ void Server::cmdPass(Client& client, const CommandParams& params)
 		this->replyToUser(client, "462", ":You may not reregister");
 		return;
 	}
-	if (params.empty())
+	if (params.empty() || params[0].empty())
 	{
 		this->replyToUser(client, "461", "PASS :Not enough parameters");
 		return;
@@ -193,7 +187,7 @@ void Server::cmdUser(Client& client, const CommandParams& params)
 		this->replyToUser(client, "462", ":You may not reregister");
 		return;
 	}
-	if (params.size() < 4 || params[0].empty())
+	if (params.size() < 4 || isValidUser(params[0]) == false)
 	{
 		this->replyToUser(client, "461", "USER :Not enough parameters");
 		return;

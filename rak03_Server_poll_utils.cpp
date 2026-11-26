@@ -3,7 +3,7 @@
 #include <sys/socket.h>
 
 #define READ_SIZE 512
-#define MAX_LINE 512
+#define MAX_LINE 510
 
 // marks the client for removal, leaves all channels, and notifies shared peers once each
 // actual close(fd) + delete happens in removeClosedClients() after pending outbuf is flushed
@@ -57,35 +57,40 @@ void Server::sendCallSendBuffer(Client& client)
 
 void Server::processIncomingLines(Client& client)
 {
-	size_t index;
+	size_t offset;
+	size_t newlinePos;
 	std::string line;
 
-	index = 0;
-	while (index < client.inbuf.size())
+	offset = 0;
+	newlinePos = client.inbuf.find('\n', offset);
+	while (newlinePos != std::string::npos)
 	{
-		if (client.inbuf[index] != '\n')
-		{
-			line += client.inbuf[index];
-			index++;
-			continue;
-		}
+		line = client.inbuf.substr(offset, newlinePos - offset);
+		offset = newlinePos + 1;
 		if (line.empty() == false && line[line.size() - 1] == '\r')
 			line.erase(line.size() - 1);
-		client.inbuf.erase(0, index + 1);
-		if (line.size() > MAX_LINE)
+		if (client.discardingLine == true)
+		{
+			client.discardingLine = false;
+			this->replyToUser(client, "417", ":Input line was too long");
+		}
+		else if (line.size() > MAX_LINE)
 			this->replyToUser(client, "417", ":Input line was too long");
 		else if (line.empty() == false)
 			this->execute(client, line);
 		if (client.closing == true)
+		{
+			client.inbuf.clear();
 			return;
-		line.clear();
-		index = 0;
+		}
+		newlinePos = client.inbuf.find('\n', offset);
 	}
-	if (client.inbuf.size() > MAX_LINE)
+	if (offset > 0)
+		client.inbuf.erase(0, offset);
+	if (client.discardingLine == true || client.inbuf.size() > MAX_LINE + 1)
 	{
 		client.inbuf.clear();
-		this->replyToUser(client, "417", ":Input line was too long");
-		this->disconnectClient(client, "Input line too long");
+		client.discardingLine = true;
 	}
 }
 

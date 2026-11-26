@@ -21,15 +21,7 @@ typedef ClientSet::iterator				ClientSetIterator;
 typedef std::vector<pollfd>				PollFdQueue;
 typedef std::vector<std::string>		CommandParams;
 
-struct ModeChange
-{
-	Client&					client;
-	Channel*				channel;
-	const CommandParams&	params;
-	bool							adding;
-	size_t							paramIndex;
-	std::string						appliedParam;
-};
+struct ModeChange;
 
 //extern, there is a g_stop named variable in another translation unit 
 //volatile, tells the compiler dont cache g_stop in registers or optimize it any formof read write, just use memory
@@ -43,6 +35,7 @@ class Server
 	private:
 		
 		int								_listenFd;
+		int								_reserveFd;
 		std::string						_password;
 		ClientMap						_clients; //better than implementing 2d arrays
 		ChannelMap						_channels;
@@ -62,7 +55,7 @@ class Server
 
 		// command parsing
 		bool		dispatchRegistrationCommand(Client& c, const std::string& cmd, const CommandParams& p);
-		void		dispatchChannelCommand(Client& c, const std::string& cmd, const CommandParams& p);
+		bool		dispatchChannelCommand(Client& c, const std::string& cmd, const CommandParams& p);
 		void		execute(Client& c, const std::string& line);
 
 		// shared server utilities (rak05_utils.cpp)
@@ -133,8 +126,10 @@ struct Message
 	}
 };
 
-bool	isChannelCommand(const std::string& cmd);
-Message	parseLine(const std::string& line);
+std::string		toUpper(std::string text);
+std::string		toLower(std::string text);
+CommandParams	splitList(const std::string& rawList, char delimiter);
+Message			parseLine(const std::string& line);
 
 #endif
 

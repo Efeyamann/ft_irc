@@ -5,24 +5,6 @@
 
 // ---------------------------------------------------------------- operator utilities
 
-static std::vector<std::string> splitList(const std::string& rawList, char delimiter)
-{
-	std::vector<std::string> items;
-	size_t start;
-	size_t delimiterPos;
-
-	start = 0;
-	delimiterPos = rawList.find(delimiter, start);
-	while (delimiterPos != std::string::npos)
-	{
-		items.push_back(rawList.substr(start, delimiterPos - start));
-		start = delimiterPos + 1;
-		delimiterPos = rawList.find(delimiter, start);
-	}
-	items.push_back(rawList.substr(start));
-	return (items);
-}
-
 static bool parsePositiveLimit(const std::string& rawLimit, size_t& parsedLimit)
 {
 	size_t index;
@@ -106,7 +88,7 @@ void Server::cmdKick(Client& client, const CommandParams& params)
 
 	targetNicks = splitList(params[1], ',');
 	index = 0;
-	while (index < targetNicks.size())
+	while (index < targetNicks.size() && channel->isOperator(&client) == true)
 	{
 		if (this->kickSingleTarget(client, channel, targetNicks[index], reason) == true)
 			return;
@@ -125,7 +107,7 @@ void Server::cmdInvite(Client& client, const CommandParams& params)
 		return;
 	}
 	targetClient = this->findClient(params[0]);
-	if (targetClient == NULL)
+	if (targetClient == NULL || targetClient->registered == false)
 	{
 		this->replyToUser(client, "401", params[0] + " :No such nick/channel");
 		return;
@@ -160,7 +142,7 @@ void Server::cmdTopic(Client& client, const CommandParams& params)
 {
 	Channel* channel;
 
-	if (params.empty())
+	if (params.empty() || params[0].empty())
 	{
 		this->replyToUser(client, "461", "TOPIC :Not enough parameters");
 		return;
@@ -195,13 +177,23 @@ void Server::cmdTopic(Client& client, const CommandParams& params)
 
 // ---------------------------------------------------------------- MODE helpers & command
 
+struct ModeChange
+{
+	Client&					client;
+	Channel*				channel;
+	const CommandParams&	params;
+	bool					adding;
+	size_t					paramIndex;
+	std::string				appliedParam;
+};
+
 // user modes are not used; answer self-queries cleanly so IRC clients like irssi stay happy
 void Server::handleUserMode(Client& client, const CommandParams& params)
 {
 	Client* targetClient;
 
 	targetClient = this->findClient(params[0]);
-	if (targetClient == NULL)
+	if (targetClient == NULL || targetClient->registered == false)
 	{
 		this->replyToUser(client, "401", params[0] + " :No such nick/channel");
 		return;
@@ -234,8 +226,10 @@ bool Server::applyModeKey(ModeChange& change)
 		change.paramIndex++;
 		return (true);
 	}
-	// some clients pass the old key alongside -k; consume it if present
-	if (change.paramIndex < change.params.size())
+	// some clients pass the old key alongside -k; consume it if it matches the active key
+	if (change.paramIndex < change.params.size()
+		&& change.channel->key.empty() == false
+		&& change.params[change.paramIndex] == change.channel->key)
 		change.paramIndex++;
 	change.channel->key.clear();
 	return (true);
@@ -384,7 +378,7 @@ void Server::cmdMode(Client& client, const CommandParams& params)
 	}
 	if (params.size() == 1)
 	{
-		this->replyToUser(client, "324", channel->name + " " + channel->modeString());
+		this->replyToUser(client, "324", channel->name + " " + channel->modeString(channel->has(&client)));
 		return;
 	}
 	if (params[1] == "b" || params[1] == "+b")

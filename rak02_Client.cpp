@@ -1,4 +1,7 @@
 #include "rak02_Client.hpp"
+#include <exception>
+
+#define MAX_OUTBUF 65536
 
 Client::Client(int socketFd, const std::string& address)
 {
@@ -7,6 +10,8 @@ Client::Client(int socketFd, const std::string& address)
 	this->passOk = false;
 	this->registered = false;
 	this->closing = false;
+	this->sendOverflow = false;
+	this->discardingLine = false;
 }
 
 Client::~Client(void)
@@ -23,5 +28,19 @@ std::string Client::hostmask(void) const
 // bytes stay here until poll() signals POLLOUT and writeClient() copies them into the kernel send buffer
 void Client::queue(const std::string& msg)
 {
-	this->outbuf += msg + "\r\n";
+	if (this->sendOverflow == true)
+		return;
+	if (msg.size() + 2 > MAX_OUTBUF || this->outbuf.size() > MAX_OUTBUF - msg.size() - 2)
+	{
+		this->sendOverflow = true;
+		return;
+	}
+	try
+	{
+		this->outbuf += msg + "\r\n";
+	}
+	catch (const std::exception&)
+	{
+		this->sendOverflow = true;
+	}
 }

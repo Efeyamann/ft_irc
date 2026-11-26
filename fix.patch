@@ -1,0 +1,17 @@
+--- a/rak02_Client.cpp
++++ b/rak02_Client.cpp
+@@ -23,5 +23,11 @@
+ void Client::queue(const std::string& msg)
+ {
+-	this->outbuf += msg + "\r\n";
++	if (this->sendOverflow == true || this->outbuf.size() + msg.size() + 2 > 65536)
++	{ this->sendOverflow = true; return; }
++	try { this->outbuf += msg + "\r\n"; }
++	catch (const std::exception&) { this->sendOverflow = true; }
+ }
+--- a/rak02_Server_run.cpp
++++ b/rak02_Server_run.cpp
+@@ -13,2 +13,5 @@
++		if (iter->second->sendOverflow == true)
++		{ iter->second->outbuf.clear(); this->disconnectClient(*iter->second, "SendQ exceeded"); }
+ 		if (iter->second->closing && iter->second->outbuf.empty())

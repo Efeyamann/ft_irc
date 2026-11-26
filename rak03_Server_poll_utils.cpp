@@ -86,7 +86,9 @@ void Server::recvCallReceiveBuffer(Client& client)
 		if (line.empty() == false && line[line.size() - 1] == '\r')
 			line.erase(line.size() - 1);
 		client.inbuf.erase(0, i + 1);
-		if (line.empty() == false)
+		if (line.size() > MAX_LINE)
+			this->replyToUser(client, "417", ":Input line was too long");
+		else if (line.empty() == false)
 			this->execute(client, line);
 		if (client.closing)
 			return;
@@ -94,7 +96,11 @@ void Server::recvCallReceiveBuffer(Client& client)
 		i = 0;
 	}
 	if (client.inbuf.size() > MAX_LINE)
-		client.inbuf.clear();	// line longer than the IRC limit: drop it
+	{
+		client.inbuf.clear();
+		this->replyToUser(client, "417", ":Input line was too long");
+		this->disconnectClient(client, "Input line too long");
+	}
 }
 
 

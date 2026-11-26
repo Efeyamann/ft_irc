@@ -54,7 +54,7 @@ void Server::run(void)
 	while (g_stop == 0)
 	{
 		this->buildPollFdQueue(fds_queue);					//iter all the queue
-		if (poll(&fds_queue[0], fds_queue.size(), -1) < 0) //=0(timetorespond (-1)
+		if (poll(&fds_queue[0], fds_queue.size(), 1000) <= 0) //=0(timeout 1000ms -> recheck g_stop)
 														   //>0 anykind	of client event
 														   //<0 anykind of signal event ->errno stted
 			continue;

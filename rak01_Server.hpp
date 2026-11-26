@@ -40,7 +40,7 @@ class Server
 		ClientMap						_clients; //better than implementing 2d arrays
 		ChannelMap						_channels;
 
-		Server(const Server& other); //orthodox antitheft
+		Server(const Server& other);
 		Server& operator=(const Server& other);
 
 		// network layer
@@ -58,7 +58,7 @@ class Server
 		bool		dispatchChannelCommand(Client& c, const std::string& cmd, const CommandParams& p);
 		void		execute(Client& c, const std::string& line);
 
-		// shared server utilities (rak05_utils.cpp)
+		// shared server utilities (rak03_Server_poll_utils.cpp, rak04_Server_execute.cpp)
 		void		replyToUser(Client& c, const std::string& code, const std::string& text);
 		void		disconnectClient(Client& c, const std::string& reason);
 

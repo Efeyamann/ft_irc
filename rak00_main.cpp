@@ -18,7 +18,7 @@ static void setupSignals(void) //when a signal arrives kernel stops us forcefull
 	std::signal(SIGQUIT, handleSignal); /*ctrl\ tohandle */
 	std::signal(SIGTERM, handleSignal); //15 tohandle
 	std::signal(SIGPIPE, SIG_IGN); //a broken pipe will not stop us
-} //9 is inevitable death
+}
 
 static bool isValidPort(const std::string& raw)
 {
@@ -68,7 +68,7 @@ static bool validateArgs(int argc, char **argv)
 	}
 	if (isValidPort(argv[1]) == false)
 	{
-		std::cerr << "Error: port must be a number between 1 and 65535" << std::endl; //tcp stores ip data in 16 bit
+		std::cerr << "Error: port must be a number between 1 and 65535" << std::endl; //tcp stores port numbers in 16 bits
 		return (false);
 	}
 	if (isValidPassword(argv[2]) == false)

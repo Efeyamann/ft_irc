@@ -40,7 +40,7 @@ void Server::buildPollFdQueue(PollFdQueue& fds_queue)
 	current.events = POLLIN; //we will prepairing the POLLIN note 
 							 //that we will give kernel before sleeping, this is for if someone in accept queue, wake us
 	current.revents = 0;     //kernel will be answer our call in our revents slot
-	fds_queue.push_back(current); //what the heck of a function name is this
+	fds_queue.push_back(current);
 
 	currentClient = this->_clients.begin();
 	while (currentClient != this->_clients.end())

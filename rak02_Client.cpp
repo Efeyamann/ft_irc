@@ -25,7 +25,7 @@ std::string Client::hostmask(void) const
 }
 
 // appends one IRC line with the RFC 1459 CRLF terminator to the user-space outbuf
-// bytes stay here until poll() signals POLLOUT and writeClient() copies them into the kernel send buffer
+// bytes stay here until poll() signals POLLOUT and sendCallSendBuffer() copies them into the kernel send buffer
 void Client::queue(const std::string& msg)
 {
 	if (this->sendOverflow == true)

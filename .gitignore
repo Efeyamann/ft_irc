@@ -1,6 +1,3 @@
-# subject materials, not part of the submission
-*.tar.gz
-
 # build output
 *.o
 ircserv

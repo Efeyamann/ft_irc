@@ -38,7 +38,7 @@ void Server::handleKnownClientEvent(const pollfd& pfd)
 	}
 }
 
-void Server::pullFromAcceptQueue(void)  ///server socket  understanding and accepting ourselves in a IRC way #lovewins 
+void Server::pullFromAcceptQueue(void)
 {
 
 	Client* newClientForAcceptedCon;

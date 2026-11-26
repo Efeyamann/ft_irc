@@ -92,18 +92,20 @@ class Server
 		void		cmdNotice(Client& client, const CommandParams& params);
 		void		cmdWho(Client& client, const CommandParams& params);
 
-		// operator moderation & mode commands (es03_CmdOperator.cpp)
+		// operator moderation commands (es03_CmdOperator.cpp)
 		bool		kickSingleTarget(Client& operatorClient, Channel* channel, const std::string& targetNick,
 						const std::string& reason);
+		void		cmdKick(Client& client, const CommandParams& params);
+		void		cmdInvite(Client& client, const CommandParams& params);
+		void		cmdTopic(Client& client, const CommandParams& params);
+
+		// channel & user mode commands (es04_CmdMode.cpp)
 		void		handleUserMode(Client& client, const CommandParams& params);
 		bool		applyModeKey(ModeChange& change);
 		bool		applyModeLimit(ModeChange& change);
 		bool		applyModeOperator(ModeChange& change);
 		bool		applyChannelModeChar(ModeChange& change, char modeFlag);
 		void		applyChannelModes(Client& client, Channel* channel, const CommandParams& params);
-		void		cmdKick(Client& client, const CommandParams& params);
-		void		cmdInvite(Client& client, const CommandParams& params);
-		void		cmdTopic(Client& client, const CommandParams& params);
 		void		cmdMode(Client& client, const CommandParams& params);
 
 	public:

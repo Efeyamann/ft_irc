@@ -15,18 +15,18 @@ All source files (mandatory and bot) are organized in `src/`. All C++ headers ar
 The mandatory codebase is organized in logical execution-flow order across two modules:
 
 - **Core server, network I/O, parsing & session lifecycle:**
-  - `src/main.cpp`: Shared program entry point (the bot build dispatches to `Bot::start()`); server CLI argument validation (`port`, `password`), signal handlers (`SIGINT`, `SIGQUIT`, `SIGTERM`, `SIGPIPE`), and RAII server startup/teardown.
-  - `include/Server.hpp` / `src/Server.cpp`: Listening socket (`socket`, `setsockopt(SO_REUSEADDR)`, `fcntl(O_NONBLOCK)`, `bind`, `listen`), reserve descriptor handling for `accept()` exhaustion, and clean destructor teardown.
-  - `include/Client.hpp` / `src/Client.cpp`: Per-client session state, bounded user-space `inbuf` / `outbuf`, IRC hostmask formatting (`nick!user@host`), and `\r\n` reply queueing.
-  - `src/Server_run.cpp`: Single `poll()` event loop with conditional `POLLOUT`, `pollfd` array builder, and deferred single-point client cleanup (`removeClosedClients`).
-  - `src/Server_handlePoll.cpp` / `src/Server_poll_utils.cpp`: Non-blocking `accept`/`recv`/`send`, partial packet aggregation and 512-byte RFC line framing (`processIncomingLines`), and channel-aware disconnect (`disconnectClient`).
-  - `src/Server_execute.cpp` / `src/Server_execute_utils.cpp`: RFC 1459 line parsing (`parseLine`), string/list helpers (`toUpper`, `toLower`, `splitList`), numeric reply formatting (`replyToUser`), pre-registration gating (`451` / `421`), and command dispatch.
+  - `src/rak00_main.cpp`: Shared program entry point (the bot build dispatches to `Bot::start()`); server CLI argument validation (`port`, `password`), signal handlers (`SIGINT`, `SIGQUIT`, `SIGTERM`, `SIGPIPE`), and RAII server startup/teardown.
+  - `include/rak01_Server.hpp` / `src/rak01_Server.cpp`: Listening socket (`socket`, `setsockopt(SO_REUSEADDR)`, `fcntl(O_NONBLOCK)`, `bind`, `listen`), reserve descriptor handling for `accept()` exhaustion, and clean destructor teardown.
+  - `include/rak02_Client.hpp` / `src/rak02_Client.cpp`: Per-client session state, bounded user-space `inbuf` / `outbuf`, IRC hostmask formatting (`nick!user@host`), and `\r\n` reply queueing.
+  - `src/rak02_Server_run.cpp`: Single `poll()` event loop with conditional `POLLOUT`, `pollfd` array builder, and deferred single-point client cleanup (`removeClosedClients`).
+  - `src/rak03_Server_handlePoll.cpp` / `src/rak03_Server_poll_utils.cpp`: Non-blocking `accept`/`recv`/`send`, partial packet aggregation and 512-byte RFC line framing (`processIncomingLines`), and channel-aware disconnect (`disconnectClient`).
+  - `src/rak04_Server_execute.cpp` / `src/rak04_Server_execute_utils.cpp`: RFC 1459 line parsing (`parseLine`), string/list helpers (`toUpper`, `toLower`, `splitList`), numeric reply formatting (`replyToUser`), pre-registration gating (`451` / `421`), and command dispatch.
 - **IRC commands & channel management:**
-  - `src/CmdAuth.cpp`: Handshake and connection commands (`PASS`, `NICK`, `USER`, `CAP`, `PING`, `PONG`, `QUIT`), case-insensitive lookup (`findClient`), and registration state machine (`tryRegister` -> `001`–`004` + `422`).
-  - `include/Channel.hpp` / `src/Channel.cpp`: Channel state model (`members`, `operators`, `invited`, active modes `i`/`t`/`k`/`l`, `broadcast`, `namesList`, `modeString`).
-  - `src/CmdChannel.cpp`: Channel lifecycle (`findChannel`, `createChannel`, `deleteIfEmpty`) and messaging (`JOIN`, `PART`, `PRIVMSG`, `NOTICE`, `WHO`).
-  - `src/CmdOperator.cpp`: Operator moderation commands (`KICK`, `INVITE`, `TOPIC`).
-  - `src/CmdMode.cpp`: Channel and user `MODE` handling (`i`, `t`, `k`, `o`, `l`, `b` query).
+  - `src/es00_CmdAuth.cpp`: Handshake and connection commands (`PASS`, `NICK`, `USER`, `CAP`, `PING`, `PONG`, `QUIT`), case-insensitive lookup (`findClient`), and registration state machine (`tryRegister` -> `001`–`004` + `422`).
+  - `include/es01_Channel.hpp` / `src/es01_Channel.cpp`: Channel state model (`members`, `operators`, `invited`, active modes `i`/`t`/`k`/`l`, `broadcast`, `namesList`, `modeString`).
+  - `src/es02_CmdChannel.cpp`: Channel lifecycle (`findChannel`, `createChannel`, `deleteIfEmpty`) and messaging (`JOIN`, `PART`, `PRIVMSG`, `NOTICE`, `WHO`).
+  - `src/es03_CmdOperator.cpp`: Operator moderation commands (`KICK`, `INVITE`, `TOPIC`).
+  - `src/es04_CmdMode.cpp`: Channel and user `MODE` handling (`i`, `t`, `k`, `o`, `l`, `b` query).
 
 ### Key Technical Guarantees
 
@@ -110,7 +110,7 @@ Partial TCP packet test (subject `Ctrl+D` example): type `PA`, press `Ctrl+D`, t
 
 ## Bonus
 
-The bonus is independent of the mandatory server. `ircbot` is a separate C++98 executable that connects as a regular IRC client. It has its own single `poll()` event loop, non-blocking IPv4 socket, input and output buffers, partial-write handling and protocol PING/PONG support. No third-party libraries or external APIs are required. The two executables share `src/main.cpp`; only the bot build defines `FT_IRC_BOT`, which dispatches to `Bot::start()`. The mandatory build neither includes nor links the bot implementation. Each executable has one entry point and one independent event loop.
+The bonus is independent of the mandatory server. `ircbot` is a separate C++98 executable that connects as a regular IRC client. It has its own single `poll()` event loop, non-blocking IPv4 socket, input and output buffers, partial-write handling and protocol PING/PONG support. No third-party libraries or external APIs are required. The two executables share `src/rak00_main.cpp`; only the bot build defines `FT_IRC_BOT`, which dispatches to `Bot::start()`. The mandatory build neither includes nor links the bot implementation. Each executable has one entry point and one independent event loop.
 
 ### Build and run
 
@@ -185,7 +185,7 @@ Use the actual sender/receiver nicknames. Compare the source and received files 
 - `src/BotConnection.cpp`: Non-blocking connection, polling, buffered I/O and line framing.
 - `src/BotParser.cpp`: IRC message parsing and token helpers.
 - `src/BotStarter.cpp`: Bot argument validation, signal handling and startup via `Bot::start()`.
-- `src/main.cpp`: Shared entry point, compiled separately for `ircserv` and `ircbot`.
+- `src/rak00_main.cpp`: Shared entry point, compiled separately for `ircserv` and `ircbot`.
 
 The bot uses numeric IPv4 addresses and does not automatically reconnect after a disconnect. It exits cleanly on SIGINT/SIGTERM; run it again to reconnect. The standalone local integration tester is provided separately from the submission archive.
 
@@ -204,7 +204,7 @@ The bot uses numeric IPv4 addresses and does not automatically reconnect after a
 AI tools were used during development as a review and productivity assistant for the following specific tasks:
 
 - **Architecture & protocol verification:** Cross-checking kernel/user-space TCP buffering concepts, RFC 1459/2812 numeric reply edge cases, and 42 subject constraints (`poll()`, `O_NONBLOCK`, no `errno` inspection).
-- **Modular refactoring & code comments:** Splitting monolithic command handlers into single-responsibility C++98 functions (`CmdChannel.cpp`, `CmdOperator.cpp`), organizing source files in execution-flow order, and drafting inline theoretical comments and documentation (`README.md`, study notes).
+- **Modular refactoring & code comments:** Splitting monolithic command handlers into single-responsibility C++98 functions (`es02_CmdChannel.cpp`, `es03_CmdOperator.cpp`), organizing source files in execution-flow order, and drafting inline theoretical comments and documentation (`README.md`, study notes).
 - **Automated testing:** Generating temporary Python integration and Valgrind stress-test scripts to verify partial TCP packets, concurrent clients, operator modes, and zero memory/fd leaks.
 
 All code, protocol behaviors, and design decisions were reviewed, tested, and verified by the authors so that every part of the server can be explained and modified during peer evaluation.

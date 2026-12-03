@@ -7,8 +7,8 @@
 #include <set>
 #include <string>
 #include <vector>
-#include "Client.hpp"
-#include "Channel.hpp"
+#include "rak02_Client.hpp"
+#include "es01_Channel.hpp"
 
 #define SERVER_NAME "ircserv"
 

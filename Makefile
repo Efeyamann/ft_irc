@@ -22,25 +22,25 @@ DIR_OBJ			:=	./obj
 DIR_INC			:=	./include
 DIR_BONUS_OBJ	:=	./obj_bonus
 
-SRCS			:=	$(DIR_SRC)/main.cpp						\
-					$(DIR_SRC)/Server.cpp					\
-					$(DIR_SRC)/Server_run.cpp				\
-					$(DIR_SRC)/Server_handlePoll.cpp		\
-					$(DIR_SRC)/Server_poll_utils.cpp		\
-					$(DIR_SRC)/Client.cpp					\
-					$(DIR_SRC)/Server_execute.cpp			\
-					$(DIR_SRC)/Server_execute_utils.cpp		\
-					$(DIR_SRC)/CmdAuth.cpp					\
-					$(DIR_SRC)/Channel.cpp					\
-					$(DIR_SRC)/CmdChannel.cpp				\
-					$(DIR_SRC)/CmdOperator.cpp				\
-					$(DIR_SRC)/CmdMode.cpp
+SRCS			:=	$(DIR_SRC)/rak00_main.cpp					\
+					$(DIR_SRC)/rak01_Server.cpp					\
+					$(DIR_SRC)/rak02_Server_run.cpp				\
+					$(DIR_SRC)/rak03_Server_handlePoll.cpp		\
+					$(DIR_SRC)/rak03_Server_poll_utils.cpp		\
+					$(DIR_SRC)/rak02_Client.cpp					\
+					$(DIR_SRC)/rak04_Server_execute.cpp			\
+					$(DIR_SRC)/rak04_Server_execute_utils.cpp	\
+					$(DIR_SRC)/es00_CmdAuth.cpp					\
+					$(DIR_SRC)/es01_Channel.cpp					\
+					$(DIR_SRC)/es02_CmdChannel.cpp				\
+					$(DIR_SRC)/es03_CmdOperator.cpp				\
+					$(DIR_SRC)/es04_CmdMode.cpp
 
-SRCS_BONUS		:=	$(DIR_SRC)/main.cpp						\
-					$(DIR_SRC)/Bot.cpp						\
-					$(DIR_SRC)/BotCommander.cpp				\
-					$(DIR_SRC)/BotConnection.cpp			\
-					$(DIR_SRC)/BotParser.cpp				\
+SRCS_BONUS		:=	$(DIR_SRC)/rak00_main.cpp					\
+					$(DIR_SRC)/Bot.cpp							\
+					$(DIR_SRC)/BotCommander.cpp					\
+					$(DIR_SRC)/BotConnection.cpp				\
+					$(DIR_SRC)/BotParser.cpp					\
 					$(DIR_SRC)/BotStarter.cpp
 
 ifeq ($(strip $(SRCS)),)
@@ -324,7 +324,7 @@ $(NAME_BONUS): $(OBJS_BONUS)
 	@$(call PLAY_SOUND,$(SND_DONE))
 
 $(DIR_BONUS_OBJ)/%.o: $(DIR_SRC)/%.cpp | $(DIR_BONUS_OBJ)
-	@$(COMPILE) $(CXXFLAGS) $(if $(filter main.cpp,$(notdir $<)),-DFT_IRC_BOT) $< -o $@
+	@$(COMPILE) $(CXXFLAGS) $(if $(filter rak00_main.cpp,$(notdir $<)),-DFT_IRC_BOT) $< -o $@
 	@$(call PROGRESS_LINE,$(DIR_BONUS_OBJ),$(TOTAL_BONUS_FILES))
 	$(PRINT) '%b[✓]%b %bCompiled %s%b\n' "$(CLR_GRN)" "$(CLR_RES)" "$(CLR_CYA)" "$(notdir $<)" "$(CLR_RES)" >> "$(BUILD_LOG_BONUS)"
 

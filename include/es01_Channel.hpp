@@ -3,7 +3,7 @@
 
 #include <set>
 #include <string>
-#include "Client.hpp"
+#include "rak02_Client.hpp"
 
 // represents one IRC channel, its membership/operator/invite sets, and active channel modes
 class Channel

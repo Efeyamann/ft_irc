@@ -162,8 +162,7 @@ std::string	Bot::executeCommand_(const std::string& text, const std::string& sen
 		"98/C++/localhost",
 		"Ageless/Genderless/Somewhere in RAM",
 		"Single, available, and listening on port 6667.",
-		"Born in 1998, written in C++, living on localhost.",
-		"42/Bot/127.0.0.1",
+		"Born in 1998, written in C++, living on localhost."
 	};
 
 	std::istringstream input(text);

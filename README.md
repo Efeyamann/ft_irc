@@ -10,7 +10,7 @@ The goal of the project is to understand how a line-based text protocol operates
 
 ### Architecture Overview
 
-All source files (mandatory and bot) are organized in `src/`. All C++ headers are in `include/`. The Makefile and README remain at the repository root.
+All source files (mandatory and bot) are organized in `src/`. All C++ headers are in `include/`. The Makefile and README remain at the repository root. Mandatory files carry an author prefix (`rak` = network/core module, `es` = IRC commands module) followed by a number that follows the execution flow; bot files have no prefix.
 
 The mandatory codebase is organized in logical execution-flow order across two modules:
 
@@ -139,7 +139,7 @@ Examples:
 make run_bot BOT_NICK=Marvin BOT_CHANNEL='#lobby'
 ```
 
-`make` builds only `ircserv`; `make bot` builds only `ircbot`; `make bonus` builds both. `make re_bonus` rebuilds both from clean sources. `make clean` removes both object trees (`obj/` and `obj_bonus/`) and `make fclean` also removes both executables. The bot can be run under GDB or Valgrind with `make debug_bot_gdb` and `make debug_bot_valgrind`. The existing mandatory debug targets remain unchanged.
+`make` builds only `ircserv`; `make bot` builds only `ircbot`; `make bonus` builds both. `make re_bonus` rebuilds both from clean sources. `make clean` removes both object trees (`obj/` and `obj_bonus/`) and `make fclean` also removes both executables. The `debug` targets (`make debug`, `debug_gdb`, `debug_valgrind`) apply to `ircserv` only; to debug the bot, run it directly, e.g. `valgrind ./ircbot 127.0.0.1 6667 password`.
 
 ### Bot commands
 
@@ -180,6 +180,7 @@ Use the actual sender/receiver nicknames. Compare the source and received files 
 ### Bonus source layout
 
 - `include/Bot.hpp`: Bot interface, connection state, message type and limits.
+- `include/Macro.hpp`: IRC numeric reply codes the bot reacts to, plus ANSI (terminal) and IRC color codes.
 - `src/Bot.cpp`: Registration, IRC event handling, output queue and replies.
 - `src/BotCommander.cpp`: Command replies, including CTCP ACTION and local randomized responses.
 - `src/BotConnection.cpp`: Non-blocking connection, polling, buffered I/O and line framing.

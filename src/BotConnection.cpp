@@ -61,7 +61,8 @@ void	Bot::connect_(const std::string& host, int port) {
 	struct sockaddr_in address = {};
 	address.sin_family = AF_INET;
 	address.sin_port = htons(static_cast<unsigned short>(port));
-	if (inet_pton(AF_INET, host.c_str(), &address.sin_addr) != 1)
+	address.sin_addr.s_addr = inet_addr(host.c_str());
+	if (address.sin_addr.s_addr == INADDR_NONE)
 		throw std::runtime_error("Expected a numeric IPv4 address.");
 
 	int fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);

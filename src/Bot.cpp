@@ -108,7 +108,7 @@ void	Bot::handleMessage_(const Message& message) {
 		if (toLower_(sender) == toLower_(nickname_)) {
 			joined_ = true;
 			std::cout << BOLD YELLOW "Bot joined " << CYAN << channel_ << YELLOW " as " << GREEN << nickname_ << RESET "\n";
-			handleReply_(channel_, IRC_BOLD IRC_YELLOW "Hello! Type" ORANGE "!help" YELLOW "to see my commands." IRC_RESET);
+			handleReply_(channel_, IRC_BOLD IRC_YELLOW "Hello! Type " IRC_ORANGE "!help" IRC_YELLOW " to see my commands." IRC_RESET);
 		} else if (joined_ && isValidToken_(sender)) {
 			handleReply_(channel_, IRC_BOLD IRC_YELLOW "Welcome to " IRC_CYAN + channel_ + IRC_YELLOW", " IRC_LIGHT_GREEN+ sender + IRC_YELLOW"!" IRC_RESET);
 		}

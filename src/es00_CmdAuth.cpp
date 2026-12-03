@@ -83,12 +83,7 @@ void Server::tryRegister(Client& client)
 	if (client.registered == true || client.nick.empty() || client.user.empty())
 		return;
 	if (client.passOk == false)
-	{
-		this->replyToUser(client, "464", ":Password incorrect");
-		client.queue("ERROR :Closing link (password required)");
-		this->disconnectClient(client, "Bad password");
 		return;
-	}
 	client.registered = true;
 	this->replyToUser(client, "001", ":Welcome to the ft_irc network " + client.hostmask());
 	this->replyToUser(client, "002", ":Your host is " SERVER_NAME ", running version 1.0");
@@ -141,6 +136,7 @@ void Server::cmdPass(Client& client, const CommandParams& params)
 	if (params[0] == this->_password)
 	{
 		client.passOk = true;
+		this->tryRegister(client);
 		return;
 	}
 	this->replyToUser(client, "464", ":Password incorrect");

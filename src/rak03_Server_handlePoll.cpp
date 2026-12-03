@@ -51,18 +51,7 @@ void Server::pullFromAcceptQueue(void)
 	// if accept succeeds, kernel returns a new client socket fd (>= 0) and fills addr with peer ip/port
 	fd = accept(this->_listenFd, reinterpret_cast<sockaddr*>(&addr), &len);
 	if (fd < 0)
-	{
-		if (this->_reserveFd >= 0)
-		{
-			close(this->_reserveFd);
-			this->_reserveFd = -1;
-			fd = accept(this->_listenFd, NULL, NULL);
-			if (fd >= 0)
-				close(fd);
-			this->_reserveFd = socket(AF_INET, SOCK_STREAM, 0);
-		}
 		return;
-	}
 	if (fcntl(fd, F_SETFL, O_NONBLOCK) < 0)
 	{
 		close(fd);

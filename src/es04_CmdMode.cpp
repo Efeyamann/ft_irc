@@ -70,6 +70,8 @@ bool Server::applyModeKey(ModeChange& change)
 		if (change.params[change.paramIndex].find_first_of(" ,\t\r\n") != std::string::npos)
 		{
 			change.paramIndex++;
+			this->replyToUser(change.client, "696",
+				change.channel->name + " k * :Invalid key parameter");
 			return (false);
 		}
 		change.channel->key = change.params[change.paramIndex];
@@ -104,6 +106,8 @@ bool Server::applyModeLimit(ModeChange& change)
 	if (parsePositiveLimit(change.params[change.paramIndex], userLimit) == false)
 	{
 		change.paramIndex++;
+		this->replyToUser(change.client, "696",
+			change.channel->name + " l * :Invalid limit parameter");
 		return (false);
 	}
 	change.channel->limit = userLimit;

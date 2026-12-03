@@ -35,7 +35,6 @@ class Server
 	private:
 		
 		int								_listenFd;
-		int								_reserveFd;
 		std::string						_password;
 		ClientMap						_clients; //better than implementing 2d arrays
 		ChannelMap						_channels;

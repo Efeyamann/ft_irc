@@ -23,8 +23,6 @@ void Server::removeClosedClients(void)
 			close(iter->first);
 			delete iter->second;
 			this->_clients.erase(iter++);
-			if (this->_reserveFd < 0)
-				this->_reserveFd = socket(AF_INET, SOCK_STREAM, 0);
 		}
 		else
 			iter++;

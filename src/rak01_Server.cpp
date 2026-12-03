@@ -12,7 +12,6 @@ Server::Server(int port, const std::string& password)
 	int willtcptimewait;
 	sockaddr_in addr;
 	this->_listenFd = -1;
-	this->_reserveFd = -1;
 	this->_password = password;
 	this->_listenFd = socket(AF_INET, SOCK_STREAM, 0); //call kernell to create a default default IPV4, TCP. //it will return fd of it
 	if (this->_listenFd < 0)
@@ -56,7 +55,6 @@ Server::Server(int port, const std::string& password)
 		this->_listenFd = -1;
 		throw std::runtime_error("listen failed");
 	}
-	this->_reserveFd = socket(AF_INET, SOCK_STREAM, 0);
 	std::cout << "Listening on port " << port << std::endl;
 }
 
@@ -78,8 +76,6 @@ Server::~Server(void)
 		delete channelIt->second;
 		channelIt++;
 	}
-	if (this->_reserveFd >= 0)
-		close(this->_reserveFd);
 	if (this->_listenFd >= 0)
 		close(this->_listenFd);
 }

@@ -232,11 +232,27 @@ void Server::sendMessage(Client& sender, const CommandParams& params, const std:
 			this->replyToUser(sender, "411", ":No recipient given (" + command + ")");
 		return;
 	}
-	if (params.size() < 2 || params[1].empty())
+	if (params.size() < 2)
 	{
 		if (suppressErrors == false)
 			this->replyToUser(sender, "412", ":No text to send");
 		return;
+	}
+
+	{
+		size_t textIndex;
+
+		textIndex = 0;
+		while (textIndex < params[1].size()
+			&& (params[1][textIndex] == ' '
+				|| params[1][textIndex] == '\t'))
+			textIndex++;
+		if (textIndex == params[1].size())
+		{
+			if (suppressErrors == false)
+				this->replyToUser(sender, "412", ":No text to send");
+			return;
+		}
 	}
 
 	targets = splitList(params[0], ',');

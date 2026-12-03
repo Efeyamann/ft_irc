@@ -1,7 +1,7 @@
 #ifdef FT_IRC_BOT
-# include "Bot.hpp"
+# include "../include/Bot.hpp"
 #else
-# include "rak01_Server.hpp"
+# include "../include/rak01_Server.hpp"
 #endif
 #include <cctype>
 #include <csignal>

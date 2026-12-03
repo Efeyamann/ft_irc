@@ -10,13 +10,12 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "Bot.hpp"
-#include "Macro.hpp"
+#include "../include/Bot.hpp"
+#include "../include/Macro.hpp"
 #include <cctype>
 #include <csignal>
 #include <cstdlib>
 #include <iostream>
-#include <stdexcept>
 
 extern volatile sig_atomic_t g_stop;
 

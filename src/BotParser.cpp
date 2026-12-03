@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "Bot.hpp"
+#include "../include/Bot.hpp"
 #include <cctype>
 
 std::string	Bot::toLower_(std::string text) {

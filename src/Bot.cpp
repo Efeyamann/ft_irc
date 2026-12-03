@@ -10,8 +10,8 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "Bot.hpp"
-#include "Macro.hpp"
+#include "../include/Bot.hpp"
+#include "../include/Macro.hpp"
 #include <cstdlib>
 #include <iostream>
 #include <stdexcept>

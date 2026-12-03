@@ -10,12 +10,11 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "Bot.hpp"
+#include "../include/Bot.hpp"
 #include <arpa/inet.h>
 #include <cerrno>
 #include <csignal>
 #include <fcntl.h>
-#include <iostream>
 #include <poll.h>
 #include <stdexcept>
 #include <sys/socket.h>

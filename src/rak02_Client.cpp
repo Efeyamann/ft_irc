@@ -1,4 +1,4 @@
-#include "rak02_Client.hpp"
+#include "../include/rak02_Client.hpp"
 #include <exception>
 
 #define MAX_OUTBUF 65536

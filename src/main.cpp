@@ -1,10 +1,16 @@
-#include "rak01_Server.hpp"
+#ifdef FT_IRC_BOT
+# include "Bot.hpp"
+#else
+# include "Server.hpp"
+#endif
 #include <cctype>
 #include <csignal>
 #include <cstdlib>
 #include <iostream>
 
 volatile sig_atomic_t g_stop = 0;
+
+#ifndef FT_IRC_BOT
 
 static void handleSignal(int signum)
 {
@@ -79,8 +85,13 @@ static bool validateArgs(int argc, char **argv)
 	return (true);
 }
 
+#endif
+
 int main(int argc, char **argv)
 {
+#ifdef FT_IRC_BOT
+	return Bot::start(argc, argv);
+#else
 	int port;
 	std::string password;
 
@@ -105,4 +116,5 @@ int main(int argc, char **argv)
 
 	std::cout << "Server stopped" << std::endl;
 	return (0);
+#endif
 }

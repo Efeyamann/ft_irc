@@ -1,5 +1,5 @@
-#ifndef RAK01_SERVER_HPP
-#define RAK01_SERVER_HPP
+#ifndef SERVER_HPP
+#define SERVER_HPP
 
 #include <csignal>
 #include <map>
@@ -7,8 +7,8 @@
 #include <set>
 #include <string>
 #include <vector>
-#include "rak02_Client.hpp"
-#include "es01_Channel.hpp"
+#include "Client.hpp"
+#include "Channel.hpp"
 
 #define SERVER_NAME "ircserv"
 
@@ -58,11 +58,11 @@ class Server
 		bool		dispatchChannelCommand(Client& c, const std::string& cmd, const CommandParams& p);
 		void		execute(Client& c, const std::string& line);
 
-		// shared server utilities (rak03_Server_poll_utils.cpp, rak04_Server_execute.cpp)
+		// shared server utilities (Server_poll_utils.cpp, Server_execute.cpp)
 		void		replyToUser(Client& c, const std::string& code, const std::string& text);
 		void		disconnectClient(Client& c, const std::string& reason);
 
-		// registration & connection commands (es00_CmdAuth.cpp)
+		// registration & connection commands (CmdAuth.cpp)
 		Client*		findClient(const std::string& nickname);
 		void		tryRegister(Client& client);
 		void		broadcastNickChange(Client& client, const std::string& newNick);
@@ -74,7 +74,7 @@ class Server
 		void		cmdPong(Client& client, const CommandParams& params);
 		void		cmdQuit(Client& client, const CommandParams& params);
 
-		// channel lifecycle & messaging commands (es02_CmdChannel.cpp)
+		// channel lifecycle & messaging commands (CmdChannel.cpp)
 		Channel*	findChannel(const std::string& channelName);
 		Channel*	createChannel(Client& creator, const std::string& channelName);
 		void		deleteIfEmpty(Channel* channel);
@@ -92,14 +92,14 @@ class Server
 		void		cmdNotice(Client& client, const CommandParams& params);
 		void		cmdWho(Client& client, const CommandParams& params);
 
-		// operator moderation commands (es03_CmdOperator.cpp)
+		// operator moderation commands (CmdOperator.cpp)
 		bool		kickSingleTarget(Client& operatorClient, Channel* channel, const std::string& targetNick,
 						const std::string& reason);
 		void		cmdKick(Client& client, const CommandParams& params);
 		void		cmdInvite(Client& client, const CommandParams& params);
 		void		cmdTopic(Client& client, const CommandParams& params);
 
-		// channel & user mode commands (es04_CmdMode.cpp)
+		// channel & user mode commands (CmdMode.cpp)
 		void		handleUserMode(Client& client, const CommandParams& params);
 		bool		applyModeKey(ModeChange& change);
 		bool		applyModeLimit(ModeChange& change);

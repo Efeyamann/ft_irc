@@ -1,4 +1,4 @@
-#include "es01_Channel.hpp"
+#include "Channel.hpp"
 #include <sstream>
 
 Channel::Channel(const std::string& channelName)

@@ -1,3 +1,10 @@
 # build output
 *.o
 ircserv
+
+# Makefile object and dependency directory
+obj/
+obj_bonus/
+
+# bonus executable
+ircbot

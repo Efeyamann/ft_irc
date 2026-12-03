@@ -1,5 +1,5 @@
-#ifndef RAK02_CLIENT_HPP
-#define RAK02_CLIENT_HPP
+#ifndef CLIENT_HPP
+#define CLIENT_HPP
 
 #include <string>
 
